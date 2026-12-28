@@ -1,4 +1,4 @@
-# EasyTier for Home Assistant
+# EasyTier Integration for Home Assistant
 
 <p align="center"><img src="custom_components/easytier/brand/icon.png" alt="EasyTier" width="96"></p>
 

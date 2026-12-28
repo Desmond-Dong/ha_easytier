@@ -1,0 +1,218 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to EasyTier",
+        "description": "Enter the address of the EasyTier node's RPC portal (default port 15888).",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the EasyTier node.",
+          "port": "RPC portal port. EasyTier uses 15888 by default."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure EasyTier node",
+        "description": "Update the RPC portal address for this EasyTier node.",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the EasyTier node.",
+          "port": "RPC portal port. EasyTier uses 15888 by default."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the EasyTier RPC portal.",
+      "invalid_host": "Enter a host name or IP address.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This EasyTier node is already configured.",
+      "unique_id_mismatch": "The device at this address is a different EasyTier node."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      },
+      "peer_online": {
+        "name": "Online"
+      }
+    },
+    "sensor": {
+      "peer_count": {
+        "name": "Peer count"
+      },
+      "route_count": {
+        "name": "Route count"
+      },
+      "direct_peer_count": {
+        "name": "Direct peers"
+      },
+      "relayed_peer_count": {
+        "name": "Relayed peers"
+      },
+      "total_connections": {
+        "name": "Total connections"
+      },
+      "total_rx": {
+        "name": "Total received traffic"
+      },
+      "total_tx": {
+        "name": "Total sent traffic"
+      },
+      "avg_latency": {
+        "name": "Average latency"
+      },
+      "hostname": {
+        "name": "Hostname"
+      },
+      "version": {
+        "name": "Version"
+      },
+      "virtual_ipv4": {
+        "name": "Virtual IPv4"
+      },
+      "nat_type": {
+        "name": "NAT type",
+        "state": {
+          "unknown": "Unknown",
+          "open_internet": "Open internet",
+          "no_pat": "No PAT",
+          "full_cone": "Full cone",
+          "restricted": "Restricted",
+          "port_restricted": "Port restricted",
+          "symmetric": "Symmetric",
+          "sym_udp_firewall": "Symmetric UDP firewall",
+          "symmetric_easy_inc": "Symmetric easy inc",
+          "symmetric_easy_dec": "Symmetric easy dec"
+        }
+      },
+      "public_ip": {
+        "name": "Public IP"
+      },
+      "network_name": {
+        "name": "Network name"
+      },
+      "instance_name": {
+        "name": "Instance name"
+      },
+      "connector_count": {
+        "name": "Connector count"
+      },
+      "connector_connected_count": {
+        "name": "Connected connectors"
+      },
+      "interface_ipv4": {
+        "name": "Interface IPv4"
+      },
+      "interface_ipv6": {
+        "name": "Interface IPv6"
+      },
+      "node_id": {
+        "name": "Node ID"
+      },
+      "instance_id": {
+        "name": "Instance ID"
+      },
+      "listen_addresses": {
+        "name": "Listen addresses"
+      },
+      "proxy_cidrs": {
+        "name": "Proxy CIDRs"
+      },
+      "total_rx_packets": {
+        "name": "Total received packets"
+      },
+      "total_tx_packets": {
+        "name": "Total sent packets"
+      },
+      "avg_path_latency": {
+        "name": "Average path latency"
+      },
+      "peer_latency": {
+        "name": "Latency"
+      },
+      "peer_loss": {
+        "name": "Packet loss"
+      },
+      "peer_rx": {
+        "name": "Received traffic"
+      },
+      "peer_tx": {
+        "name": "Sent traffic"
+      },
+      "peer_connection": {
+        "name": "Connection",
+        "state": {
+          "direct": "Direct",
+          "relayed": "Relayed"
+        }
+      },
+      "peer_tunnel": {
+        "name": "Tunnel",
+        "state": {
+          "tcp": "TCP",
+          "udp": "UDP",
+          "ws": "WebSocket",
+          "wss": "WebSocket over TLS",
+          "quic": "QUIC",
+          "kcp": "KCP",
+          "other": "Other"
+        }
+      },
+      "peer_virtual_ipv4": {
+        "name": "Virtual IPv4"
+      },
+      "peer_version": {
+        "name": "Version"
+      },
+      "peer_nat_type": {
+        "name": "NAT type",
+        "state": {
+          "unknown": "Unknown",
+          "open_internet": "Open internet",
+          "no_pat": "No PAT",
+          "full_cone": "Full cone",
+          "restricted": "Restricted",
+          "port_restricted": "Port restricted",
+          "symmetric": "Symmetric",
+          "sym_udp_firewall": "Symmetric UDP firewall",
+          "symmetric_easy_inc": "Symmetric easy inc",
+          "symmetric_easy_dec": "Symmetric easy dec"
+        }
+      },
+      "peer_route_cost": {
+        "name": "Route cost"
+      },
+      "peer_path_latency": {
+        "name": "Path latency"
+      },
+      "peer_next_hop": {
+        "name": "Next hop",
+        "state": {
+          "direct": "Direct",
+          "relayed": "Relayed"
+        }
+      },
+      "peer_node_id": {
+        "name": "Node ID"
+      },
+      "peer_connection_count": {
+        "name": "Connections"
+      },
+      "peer_rx_packets": {
+        "name": "Received packets"
+      },
+      "peer_tx_packets": {
+        "name": "Sent packets"
+      }
+    }
+  }
+}

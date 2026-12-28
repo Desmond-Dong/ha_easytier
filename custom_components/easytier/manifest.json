@@ -1,0 +1,15 @@
+{
+  "domain": "easytier",
+  "name": "EasyTier",
+  "categories": ["computers_network"],
+  "codeowners": ["@desmond-dong"],
+  "config_flow": true,
+  "connectivity": ["network"],
+  "dependencies": ["frontend", "http", "panel_custom"],
+  "documentation": "https://github.com/Desmond-Dong/ha_easytier#readme",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Desmond-Dong/ha_easytier/issues",
+  "requirements": [],
+  "version": "1.5.0"
+}

@@ -1,0 +1,140 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "default": "mdi:lan-connect"
+      },
+      "peer_online": {
+        "default": "mdi:lan-connect"
+      }
+    },
+    "sensor": {
+      "peer_count": {
+        "default": "mdi:account-multiple"
+      },
+      "route_count": {
+        "default": "mdi:map-marker-path"
+      },
+      "direct_peer_count": {
+        "default": "mdi:lan-connect"
+      },
+      "relayed_peer_count": {
+        "default": "mdi:transit-connection-variant"
+      },
+      "total_connections": {
+        "default": "mdi:connection"
+      },
+      "total_rx": {
+        "default": "mdi:download-network"
+      },
+      "total_tx": {
+        "default": "mdi:upload-network"
+      },
+      "avg_latency": {
+        "default": "mdi:speedometer"
+      },
+      "hostname": {
+        "default": "mdi:server"
+      },
+      "version": {
+        "default": "mdi:information-outline"
+      },
+      "virtual_ipv4": {
+        "default": "mdi:ip-network"
+      },
+      "nat_type": {
+        "default": "mdi:wan"
+      },
+      "public_ip": {
+        "default": "mdi:ip"
+      },
+      "network_name": {
+        "default": "mdi:lan-connect"
+      },
+      "instance_name": {
+        "default": "mdi:tag-outline"
+      },
+      "connector_count": {
+        "default": "mdi:connection"
+      },
+      "connector_connected_count": {
+        "default": "mdi:link-variant"
+      },
+      "interface_ipv4": {
+        "default": "mdi:ethernet"
+      },
+      "interface_ipv6": {
+        "default": "mdi:ip-network-outline"
+      },
+      "node_id": {
+        "default": "mdi:identifier"
+      },
+      "instance_id": {
+        "default": "mdi:identifier"
+      },
+      "listen_addresses": {
+        "default": "mdi:lan"
+      },
+      "proxy_cidrs": {
+        "default": "mdi:routes"
+      },
+      "total_rx_packets": {
+        "default": "mdi:counter"
+      },
+      "total_tx_packets": {
+        "default": "mdi:counter"
+      },
+      "avg_path_latency": {
+        "default": "mdi:map-marker-distance"
+      },
+      "peer_latency": {
+        "default": "mdi:speedometer"
+      },
+      "peer_loss": {
+        "default": "mdi:signal-cellular-2"
+      },
+      "peer_rx": {
+        "default": "mdi:download-network"
+      },
+      "peer_tx": {
+        "default": "mdi:upload-network"
+      },
+      "peer_connection": {
+        "default": "mdi:transit-connection-variant"
+      },
+      "peer_tunnel": {
+        "default": "mdi:swap-horizontal"
+      },
+      "peer_virtual_ipv4": {
+        "default": "mdi:ip-network"
+      },
+      "peer_version": {
+        "default": "mdi:information-outline"
+      },
+      "peer_nat_type": {
+        "default": "mdi:wan"
+      },
+      "peer_route_cost": {
+        "default": "mdi:routes"
+      },
+      "peer_path_latency": {
+        "default": "mdi:map-marker-distance"
+      },
+      "peer_next_hop": {
+        "default": "mdi:arrow-decision"
+      },
+      "peer_node_id": {
+        "default": "mdi:identifier"
+      },
+      "peer_connection_count": {
+        "default": "mdi:lan-connect"
+      },
+      "peer_rx_packets": {
+        "default": "mdi:counter"
+      },
+      "peer_tx_packets": {
+        "default": "mdi:counter"
+      }
+    }
+  }
+}

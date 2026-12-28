@@ -1,7 +1,5 @@
 # EasyTier for Home Assistant
 
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Desmond-Dong&repository=ha_easytier&category=integration)
-
 <p align="center"><img src="custom_components/easytier/brand/icon.png" alt="EasyTier" width="96"></p>
 
 只读监控 EasyTier 节点：本机节点、peer、路由、延迟、流量、NAT 类型和 connector 状态。  
@@ -35,7 +33,9 @@
 
 ### Marketplace
 
-点击上方按钮，或在 **设置 → Marketplace → 添加仓库** 中填入：
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Desmond-Dong&repository=ha_easytier&category=integration)
+
+或在 **设置 → Marketplace → 添加仓库** 中填入：
 
 `https://github.com/Desmond-Dong/ha_easytier`
 

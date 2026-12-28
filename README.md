@@ -5,7 +5,7 @@
 只读监控 EasyTier 节点：本机节点、peer、路由、延迟、流量、NAT 类型和 connector 状态。  
 纯 Python 实现，无第三方 Python 依赖，不写入 EasyTier 配置，也不创建 button / switch / select 实体。
 
-![EasyTier topology panel sample](docs/topology.svg)
+![EasyTier topology panel sample](docs/topology-panel.png)
 
 ## 功能
 

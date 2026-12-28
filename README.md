@@ -2,6 +2,8 @@
 
 <p align="center"><img src="custom_components/easytier/brand/icon.png" alt="EasyTier" width="96"></p>
 
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Desmond-Dong&repository=ha_easytier&category=integration)
+
 只读监控 EasyTier 节点：本机节点、peer、路由、延迟、流量、NAT 类型和 connector 状态。  
 纯 Python 实现，无第三方 Python 依赖，不写入 EasyTier 配置，也不创建 button / switch / select 实体。
 
@@ -9,17 +11,31 @@
 
 ## 功能
 
-- 本机节点设备 + peer 子设备
-- Online、延迟、丢包、收发流量、NAT 类型、路由开销 / 路径延迟、连接类型、隧道类型
-- 侧边栏拓扑面板：`/easytier-topology`
-- 每 30 秒本地轮询，节点离线时实体变为 unavailable，Online binary_sensor 显示为 `off`
+- **本机节点设备**
+  - 在线 binary_sensor
+  - 汇总：Peer 数、路由数、直连 / 中继 Peer 数、连接数、总收发流量 / 包数、平均延迟、平均路径延迟
+  - 节点信息：主机名、版本、虚拟 IPv4、NAT 类型、公网 IP、网络名、实例名、接口 IPv4 / IPv6、节点 ID、实例 ID、监听地址、代理 CIDR
+  - Connector：总数、已连接数
+- **Peer 子设备**（每个 peer 一个子设备）
+  - 在线 binary_sensor
+  - 延迟、路径延迟、丢包率、路由开销、下一跳
+  - 收发流量 / 包数、连接方式（直连 / 中继）、隧道类型、连接数
+  - 虚拟 IPv4、版本、NAT 类型、节点 ID
+- **拓扑面板**（侧边栏 **EasyTier 拓扑**，或集成条目配置入口）
+  - 节点图：本机节点、peer（直连 / 中继）、connector
+  - Details：选中节点 / peer / connector 的详细信息
+  - Routes 路由表、Connectors 表
+  - 每 30 秒自动刷新；节点离线时保留上次数据并提示
+  - 多个配置条目可切换，支持 `?config_entry=<entry_id>`
+- **只读**：不写 EasyTier 配置；不暴露 `NodeInfo.config`、`network_secret`；诊断信息已脱敏
+- 每 30 秒轮询；节点离线时实体变为 unavailable，Online binary_sensor 为 `off`；peer 消失后实体变为 unavailable 但保留，恢复后 ID 不变
 - 已在 EasyTier `v2.6.4` 上验证
 
 ## 安装
 
-### HACS
+### Marketplace
 
-在 HACS / Marketplace 中添加仓库：
+点击上方按钮，或在 **设置 → Marketplace → 添加仓库** 中填入：
 
 `https://github.com/Desmond-Dong/ha_easytier`
 
@@ -47,17 +63,6 @@
 - 若启用了 `--rpc-portal-whitelist`，需要加入 Home Assistant 主机 IP / CIDR
 - 不需要 `network_secret`
 - RPC portal 可读取节点完整配置，请只放在可信网络中，不要暴露到公网
-
-## 拓扑面板
-
-集成加载后会自动注册侧边栏面板 **EasyTier 拓扑**，也可以从集成条目的配置入口打开。
-
-面板会显示：
-
-- 本机节点和所有 peer
-- 直连 / 中继路由
-- 路径延迟、连接延迟、丢包率、隧道类型
-- Connector 状态
 
 ## 许可证
 

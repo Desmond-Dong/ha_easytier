@@ -11,7 +11,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from .api import EasyTierClient
-from .const import CONF_HOST, CONF_PORT, DEFAULT_PORT, DOMAIN
+from .const import (
+    CONF_HOST,
+    CONF_PORT,
+    CONF_SHOW_TOPOLOGY_PANEL,
+    DEFAULT_PORT,
+    DEFAULT_SHOW_TOPOLOGY_PANEL,
+    DOMAIN,
+)
 from .coordinator import EasyTierCoordinator
 from .entity import build_node_device_info
 from .topology import (
@@ -202,11 +209,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if dev_reg.async_get(device_id) is not None:
             dev_reg.async_remove_device(device_id)
 
-    try:
-        await async_register_topology_panel(hass)
-    except Exception as err:  # noqa: BLE001 - optional UI must not block setup
-        _LOGGER.warning("Unable to register EasyTier topology panel: %s", err)
-    async_add_loaded_entry(hass, entry.entry_id)
+    show_panel = bool(
+        entry.options.get(CONF_SHOW_TOPOLOGY_PANEL, DEFAULT_SHOW_TOPOLOGY_PANEL)
+    )
+    if show_panel:
+        try:
+            await async_register_topology_panel(hass)
+        except Exception as err:  # noqa: BLE001 - optional UI must not block setup
+            _LOGGER.warning("Unable to register EasyTier topology panel: %s", err)
+    async_add_loaded_entry(hass, entry.entry_id, show_panel=show_panel)
 
     return True
 

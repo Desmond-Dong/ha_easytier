@@ -214,5 +214,30 @@
         "name": "Sent packets"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "EasyTier options",
+        "description": "Configure the EasyTier node address and interface options.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "show_topology_panel": "Show the EasyTier topology panel in the sidebar"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the EasyTier node.",
+          "port": "RPC portal port. EasyTier uses 15888 by default.",
+          "show_topology_panel": "Turn off to hide the sidebar entry. The integration and its entities keep working."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the EasyTier RPC portal.",
+      "invalid_host": "Enter a hostname or IP address.",
+      "unknown": "Unexpected error.",
+      "already_configured": "This EasyTier node is already configured.",
+      "unique_id_mismatch": "The device at this address is not the original EasyTier node."
+    }
   }
 }

@@ -214,5 +214,30 @@
         "name": "发送包数"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "EasyTier 选项",
+        "description": "配置 EasyTier 节点地址和界面显示方式。",
+        "data": {
+          "host": "主机",
+          "port": "端口",
+          "show_topology_panel": "在侧边栏显示 EasyTier 拓扑面板"
+        },
+        "data_description": {
+          "host": "EasyTier 节点的 IP 地址或主机名。",
+          "port": "RPC 端口，EasyTier 默认使用 15888。",
+          "show_topology_panel": "关闭后隐藏侧边栏的 EasyTier 拓扑入口，集成和实体仍正常工作。"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "无法连接 EasyTier RPC 端口。",
+      "invalid_host": "请输入主机名或 IP 地址。",
+      "unknown": "未知错误。",
+      "already_configured": "该 EasyTier 节点已配置。",
+      "unique_id_mismatch": "该地址上的设备不是原来的 EasyTier 节点。"
+    }
   }
 }

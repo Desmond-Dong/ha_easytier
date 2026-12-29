@@ -284,7 +284,6 @@ async def async_register_topology_panel(hass: HomeAssistant) -> None:
             sidebar_icon="mdi:lan-connect",
             module_url=module_url,
             embed_iframe=False,
-            config_panel_domain=DOMAIN,
             require_admin=False,
         )
     except Exception as err:  # noqa: BLE001 - optional UI must not block setup
@@ -303,21 +302,32 @@ def async_unregister_topology_panel(hass: HomeAssistant) -> None:
     data[_DATA_PANEL_REGISTERED] = False
 
 
-def async_add_loaded_entry(hass: HomeAssistant, entry_id: str) -> None:
+def async_add_loaded_entry(
+    hass: HomeAssistant, entry_id: str, *, show_panel: bool = True
+) -> None:
     """Track a loaded config entry for panel lifecycle handling."""
     data = hass.data.setdefault(DOMAIN, {})
-    loaded = data.setdefault(_DATA_LOADED_ENTRIES, set())
+    loaded = data.get(_DATA_LOADED_ENTRIES)
     if isinstance(loaded, set):
-        loaded.add(entry_id)
+        loaded = {loaded_id: True for loaded_id in loaded}
+        data[_DATA_LOADED_ENTRIES] = loaded
+    elif not isinstance(loaded, dict):
+        loaded = {}
+        data[_DATA_LOADED_ENTRIES] = loaded
+    loaded[entry_id] = bool(show_panel)
 
 
 def async_remove_loaded_entry(hass: HomeAssistant, entry_id: str) -> None:
-    """Untrack a loaded config entry and remove the panel if none remain."""
+    """Untrack a loaded entry and remove the panel if no entry shows it."""
     data = hass.data.get(DOMAIN)
     if not isinstance(data, dict):
         return
     loaded = data.get(_DATA_LOADED_ENTRIES)
-    if isinstance(loaded, set):
+    if isinstance(loaded, dict):
+        loaded.pop(entry_id, None)
+        if not any(loaded.values()):
+            async_unregister_topology_panel(hass)
+    elif isinstance(loaded, set):
         loaded.discard(entry_id)
         if not loaded:
             async_unregister_topology_panel(hass)

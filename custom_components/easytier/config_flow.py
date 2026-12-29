@@ -8,13 +8,25 @@ from typing import Any, override
 
 import probatio
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_HOST
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import selector
 
 from .api import EasyTierClient, EasyTierError, uuid_to_str
-from .const import CONF_PORT, DEFAULT_PORT, DOMAIN
+from .const import (
+    CONF_PORT,
+    CONF_SHOW_TOPOLOGY_PANEL,
+    DEFAULT_PORT,
+    DEFAULT_SHOW_TOPOLOGY_PANEL,
+    DOMAIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,6 +36,18 @@ STEP_USER_DATA_SCHEMA = probatio.Schema(
         probatio.Optional(CONF_PORT, default=DEFAULT_PORT): probatio.All(
             probatio.Coerce(int), probatio.Range(min=1, max=65535)
         ),
+    }
+)
+
+OPTIONS_DATA_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_HOST): selector.TextSelector(),
+        probatio.Optional(CONF_PORT, default=DEFAULT_PORT): probatio.All(
+            probatio.Coerce(int), probatio.Range(min=1, max=65535)
+        ),
+        probatio.Optional(
+            CONF_SHOW_TOPOLOGY_PANEL, default=DEFAULT_SHOW_TOPOLOGY_PANEL
+        ): selector.BooleanSelector(),
     }
 )
 
@@ -37,6 +61,36 @@ async def _validate_connection(host: str, port: int) -> tuple[str, str]:
             raise EasyTierError("the EasyTier node reports no network instance")
         node = await session.show_node_info(instances[0])
         return node.inst_id or uuid_to_str(instances[0]), node.hostname
+
+
+def _entry_conflicts(
+    entry: ConfigEntry, instance_id: str, host: str, port: int
+) -> bool:
+    """Return whether another entry already uses this node or RPC address."""
+    if entry.unique_id == instance_id:
+        return True
+
+    coordinator = getattr(entry, "runtime_data", None)
+    data = getattr(coordinator, "data", None) if coordinator else None
+    if data is not None and data.node.inst_id == instance_id:
+        return True
+
+    try:
+        entry_port = int(entry.data.get(CONF_PORT, DEFAULT_PORT))
+    except (TypeError, ValueError):
+        entry_port = DEFAULT_PORT
+    entry_host = str(entry.data.get(CONF_HOST) or "").strip()
+    return entry_host == host and entry_port == port
+
+
+def _validate_connection_error(errors: dict[str, str], err: Exception) -> None:
+    """Map a connection validation exception to a form error."""
+    if isinstance(err, EasyTierError):
+        _LOGGER.debug("EasyTier connection check failed: %s", err)
+        errors["base"] = "cannot_connect"
+    else:
+        _LOGGER.exception("Unexpected error while connecting to EasyTier node")
+        errors["base"] = "unknown"
 
 
 def _normalize_input(
@@ -65,20 +119,7 @@ class EasyTierConfigFlow(ConfigFlow, domain=DOMAIN):
         for entry in self._async_current_entries():
             if exclude_entry_id is not None and entry.entry_id == exclude_entry_id:
                 continue
-            if entry.unique_id == instance_id:
-                raise AbortFlow("already_configured")
-
-            coordinator = getattr(entry, "runtime_data", None)
-            data = getattr(coordinator, "data", None) if coordinator else None
-            if data is not None and data.node.inst_id == instance_id:
-                raise AbortFlow("already_configured")
-
-            try:
-                entry_port = int(entry.data.get(CONF_PORT, DEFAULT_PORT))
-            except (TypeError, ValueError):
-                entry_port = DEFAULT_PORT
-            entry_host = str(entry.data.get(CONF_HOST) or "").strip()
-            if entry_host == host and entry_port == port:
+            if _entry_conflicts(entry, instance_id, host, port):
                 raise AbortFlow("already_configured")
 
     async def _async_validate(
@@ -94,15 +135,17 @@ class EasyTierConfigFlow(ConfigFlow, domain=DOMAIN):
 
         try:
             instance_id, hostname = await _validate_connection(host, port)
-        except EasyTierError as err:
-            _LOGGER.debug("EasyTier connection check failed: %s", err)
-            errors["base"] = "cannot_connect"
-        except Exception:
-            _LOGGER.exception("Unexpected error while connecting to EasyTier node")
-            errors["base"] = "unknown"
+        except Exception as err:  # noqa: BLE001
+            _validate_connection_error(errors, err)
         else:
             return instance_id, hostname, data
         return None
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> EasyTierOptionsFlow:
+        """Create the options flow for an EasyTier entry."""
+        return EasyTierOptionsFlow()
 
     @override
     async def async_step_user(
@@ -187,6 +230,98 @@ class EasyTierConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
                 STEP_USER_DATA_SCHEMA, user_input or entry.data
+            ),
+            errors=errors,
+        )
+
+
+class EasyTierOptionsFlow(OptionsFlowWithReload):
+    """Handle EasyTier connection and display options."""
+
+    @override
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Manage the RPC portal address and interface options."""
+        errors: dict[str, str] = {}
+        entry: ConfigEntry | None = getattr(self, "config_entry", None)
+        if entry is None:
+            return self.async_abort(reason="unknown")
+
+        if user_input is not None:
+            host, port, data = _normalize_input(user_input)
+            show_panel = bool(
+                user_input.get(CONF_SHOW_TOPOLOGY_PANEL, DEFAULT_SHOW_TOPOLOGY_PANEL)
+            )
+            current_host = str(entry.data.get(CONF_HOST) or "").strip()
+            try:
+                current_port = int(entry.data.get(CONF_PORT, DEFAULT_PORT))
+            except (TypeError, ValueError):
+                current_port = DEFAULT_PORT
+
+            if not host:
+                errors["base"] = "invalid_host"
+            elif host == current_host and port == current_port:
+                return self.async_create_entry(
+                    data={**entry.options, CONF_SHOW_TOPOLOGY_PANEL: show_panel}
+                )
+            else:
+                try:
+                    instance_id, hostname = await _validate_connection(host, port)
+                except Exception as err:  # noqa: BLE001
+                    _validate_connection_error(errors, err)
+                else:
+                    coordinator = getattr(entry, "runtime_data", None)
+                    current_data = (
+                        getattr(coordinator, "data", None) if coordinator else None
+                    )
+                    current_instance_id = (
+                        current_data.node.inst_id if current_data is not None else None
+                    )
+                    legacy_unique_id = f"{current_host}:{current_port}"
+                    duplicate = any(
+                        other.entry_id != entry.entry_id
+                        and _entry_conflicts(other, instance_id, host, port)
+                        for other in self.hass.config_entries.async_entries(DOMAIN)
+                    )
+                    if duplicate:
+                        errors["base"] = "already_configured"
+                    elif (
+                        current_instance_id and current_instance_id != instance_id
+                    ) or entry.unique_id not in (
+                        None,
+                        legacy_unique_id,
+                        instance_id,
+                    ):
+                        errors["base"] = "unique_id_mismatch"
+                    else:
+                        updates: dict[str, Any] = {
+                            "data": data,
+                            "title": hostname or f"{host}:{port}",
+                        }
+                        if entry.unique_id in (None, legacy_unique_id):
+                            updates["unique_id"] = instance_id
+                        self.hass.config_entries.async_update_entry(entry, **updates)
+                        return self.async_create_entry(
+                            data={
+                                **entry.options,
+                                CONF_SHOW_TOPOLOGY_PANEL: show_panel,
+                            }
+                        )
+
+        suggestions: dict[str, Any] = {
+            CONF_HOST: entry.data.get(CONF_HOST, ""),
+            CONF_PORT: entry.data.get(CONF_PORT, DEFAULT_PORT),
+            CONF_SHOW_TOPOLOGY_PANEL: entry.options.get(
+                CONF_SHOW_TOPOLOGY_PANEL, DEFAULT_SHOW_TOPOLOGY_PANEL
+            ),
+        }
+        if user_input is not None:
+            suggestions.update(user_input)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                OPTIONS_DATA_SCHEMA, suggestions
             ),
             errors=errors,
         )

@@ -7,8 +7,10 @@ NAME = "EasyTier"
 
 CONF_HOST = "host"
 CONF_PORT = "port"
+CONF_SHOW_TOPOLOGY_PANEL = "show_topology_panel"
 
 DEFAULT_PORT = 15888
+DEFAULT_SHOW_TOPOLOGY_PANEL = True
 # Polling interval is intentionally not user-configurable.
 SCAN_INTERVAL_SECONDS = 30
 

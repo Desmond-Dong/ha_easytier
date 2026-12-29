@@ -2,25 +2,37 @@
 
 from __future__ import annotations
 
-import asyncio
-from dataclasses import dataclass
-from datetime import timedelta
 import logging
+import time
+from dataclasses import dataclass, replace
+from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import (
+    TCP_PROXY_DOMAINS,
+    AclStats,
+    AclWhitelist,
     ConnectorInfo,
     EasyTierClient,
+    EasyTierConnectionError,
     EasyTierError,
     EasyTierProtocolError,
+    ForeignNetworkEntry,
+    ForeignNetworkSummaryEntry,
+    GlobalForeignNetworkInfo,
+    MetricSnapshot,
     NetworkInstanceMeta,
     NodeInfo,
     PeerConnection,
     PeerInfo,
+    PortForwardInfo,
+    PublicIpv6Info,
     RouteInfo,
+    TcpProxyEntry,
+    VpnPortalInfo,
 )
 from .const import DOMAIN, SCAN_INTERVAL_SECONDS
 
@@ -73,6 +85,8 @@ class PeerData:
     latency_first_path_latency_ms: int | None = None
     public_ipv6: str | None = None
     ipv6_public_addr_prefix: str | None = None
+    rx_rate_bytes_per_second: float | None = None
+    tx_rate_bytes_per_second: float | None = None
 
 
 @dataclass(frozen=True)
@@ -84,6 +98,88 @@ class EasyTierData:
     routes: dict[int, RouteInfo]
     meta: NetworkInstanceMeta | None = None
     connectors: tuple[ConnectorInfo, ...] = ()
+    stats: tuple[MetricSnapshot, ...] = ()
+    public_ipv6: PublicIpv6Info | None = None
+    foreign_networks: tuple[ForeignNetworkEntry, ...] = ()
+    global_foreign_networks: tuple[GlobalForeignNetworkInfo, ...] = ()
+    foreign_network_summary: tuple[ForeignNetworkSummaryEntry, ...] = ()
+    mapped_listeners: tuple[str, ...] = ()
+    vpn_portal: VpnPortalInfo | None = None
+    tcp_proxy_entries: tuple[TcpProxyEntry, ...] = ()
+    acl_stats: AclStats | None = None
+    acl_whitelist: AclWhitelist | None = None
+    port_forwards: tuple[PortForwardInfo, ...] = ()
+
+
+def _counter_rate(previous: int | None, current: int, elapsed: float) -> float | None:
+    """Compute a per-second rate, returning None on missing data or reset."""
+    if previous is None or elapsed <= 0 or current < previous:
+        return None
+    return (current - previous) / elapsed
+
+
+def _apply_traffic_rates(
+    previous: EasyTierData, current: EasyTierData, elapsed: float
+) -> EasyTierData:
+    """Fill per-connection, per-peer and per-metric rates from the last snapshot."""
+    if elapsed <= 0:
+        return current
+
+    new_peers: dict[int, PeerData] = {}
+    for peer_id, peer in current.peers.items():
+        previous_peer = previous.peers.get(peer_id)
+        previous_conns = (
+            {conn.conn_id: conn for conn in previous_peer.connections}
+            if previous_peer is not None
+            else {}
+        )
+        chosen_rx_rate: float | None = None
+        chosen_tx_rate: float | None = None
+        new_connections: list[PeerConnection] = []
+        for conn in peer.connections:
+            previous_conn = previous_conns.get(conn.conn_id) if conn.conn_id else None
+            rx_rate = _counter_rate(
+                previous_conn.rx_bytes if previous_conn is not None else None,
+                conn.rx_bytes,
+                elapsed,
+            )
+            tx_rate = _counter_rate(
+                previous_conn.tx_bytes if previous_conn is not None else None,
+                conn.tx_bytes,
+                elapsed,
+            )
+            if previous_conn is not None:
+                new_connections.append(
+                    replace(
+                        conn,
+                        rx_rate_bytes_per_second=rx_rate,
+                        tx_rate_bytes_per_second=tx_rate,
+                    )
+                )
+            else:
+                new_connections.append(conn)
+            if conn.conn_id == peer.conn_id:
+                chosen_rx_rate = rx_rate
+                chosen_tx_rate = tx_rate
+        new_peers[peer_id] = replace(
+            peer,
+            connections=tuple(new_connections),
+            rx_rate_bytes_per_second=chosen_rx_rate,
+            tx_rate_bytes_per_second=chosen_tx_rate,
+        )
+
+    previous_metrics = {
+        (metric.name, metric.labels): metric.value for metric in previous.stats
+    }
+    new_metrics: list[MetricSnapshot] = []
+    for metric in current.stats:
+        previous_value = previous_metrics.get((metric.name, metric.labels))
+        rate = _counter_rate(previous_value, metric.value, elapsed)
+        new_metrics.append(
+            replace(metric, rate_per_second=rate) if rate is not None else metric
+        )
+
+    return replace(current, peers=new_peers, stats=tuple(new_metrics))
 
 
 class EasyTierCoordinator(DataUpdateCoordinator[EasyTierData]):
@@ -105,6 +201,7 @@ class EasyTierCoordinator(DataUpdateCoordinator[EasyTierData]):
         # keep a stable identity across restarts.
         self.device_identifier = f"{entry.entry_id}_node"
         self.node_device_id: str | None = None
+        self._last_data_monotonic: float | None = None
 
         super().__init__(
             hass,
@@ -140,7 +237,7 @@ class EasyTierCoordinator(DataUpdateCoordinator[EasyTierData]):
                 try:
                     peers = await session.list_peers(self._instance)
                     routes = await session.list_routes(self._instance)
-                except (EasyTierError, asyncio.TimeoutError) as err:
+                except (TimeoutError, EasyTierError) as err:
                     if previous is None:
                         raise UpdateFailed(
                             f"failed to read peers/routes: {err}"
@@ -173,7 +270,7 @@ class EasyTierCoordinator(DataUpdateCoordinator[EasyTierData]):
                 meta = previous.meta if previous else None
                 try:
                     new_meta = await session.list_instance_meta(self._instance)
-                except (EasyTierError, asyncio.TimeoutError) as err:
+                except (TimeoutError, EasyTierError) as err:
                     _LOGGER.debug(
                         "failed to read instance metadata from %s:%s: %s",
                         self.client.host,
@@ -187,14 +284,119 @@ class EasyTierCoordinator(DataUpdateCoordinator[EasyTierData]):
                 connectors = previous.connectors if previous else ()
                 try:
                     connectors = tuple(await session.list_connectors(self._instance))
-                except (EasyTierError, asyncio.TimeoutError) as err:
+                except (TimeoutError, EasyTierError) as err:
                     _LOGGER.debug(
                         "failed to read connectors from %s:%s: %s",
                         self.client.host,
                         self.client.port,
                         err,
                     )
-        except (EasyTierError, asyncio.TimeoutError) as err:
+
+                async def read_optional(label: str, coroutine, fallback):
+                    try:
+                        return await coroutine
+                    except (TimeoutError, EasyTierError) as err:
+                        _LOGGER.debug(
+                            "failed to read %s from %s:%s: %s",
+                            label,
+                            self.client.host,
+                            self.client.port,
+                            err,
+                        )
+                        return fallback
+
+                stats = tuple(
+                    await read_optional(
+                        "statistics",
+                        session.get_stats(self._instance),
+                        list(previous.stats) if previous else [],
+                    )
+                )
+                public_ipv6 = await read_optional(
+                    "public IPv6 info",
+                    session.list_public_ipv6_info(self._instance),
+                    previous.public_ipv6 if previous else None,
+                )
+                foreign_networks = tuple(
+                    await read_optional(
+                        "foreign networks",
+                        session.list_foreign_networks(self._instance),
+                        list(previous.foreign_networks) if previous else [],
+                    )
+                )
+                global_foreign_networks = tuple(
+                    await read_optional(
+                        "global foreign networks",
+                        session.list_global_foreign_networks(self._instance),
+                        list(previous.global_foreign_networks) if previous else [],
+                    )
+                )
+                foreign_network_summary = tuple(
+                    await read_optional(
+                        "foreign network summary",
+                        session.get_foreign_network_summary(self._instance),
+                        list(previous.foreign_network_summary) if previous else [],
+                    )
+                )
+                mapped_listeners = tuple(
+                    await read_optional(
+                        "mapped listeners",
+                        session.list_mapped_listeners(self._instance),
+                        list(previous.mapped_listeners) if previous else [],
+                    )
+                )
+                vpn_portal = await read_optional(
+                    "VPN portal",
+                    session.get_vpn_portal_info(self._instance),
+                    previous.vpn_portal if previous else None,
+                )
+                acl_stats = await read_optional(
+                    "ACL statistics",
+                    session.get_acl_stats(self._instance),
+                    previous.acl_stats if previous else None,
+                )
+                acl_whitelist = await read_optional(
+                    "ACL whitelist",
+                    session.get_acl_whitelist(self._instance),
+                    previous.acl_whitelist if previous else None,
+                )
+                port_forwards = tuple(
+                    await read_optional(
+                        "port forwards",
+                        session.list_port_forwards(self._instance),
+                        list(previous.port_forwards) if previous else [],
+                    )
+                )
+                tcp_proxy_entries = previous.tcp_proxy_entries if previous else ()
+                collected_tcp_entries: list[TcpProxyEntry] = []
+                tcp_read_complete = True
+                for domain in TCP_PROXY_DOMAINS:
+                    try:
+                        collected_tcp_entries.extend(
+                            await session.list_tcp_proxy_entries(self._instance, domain)
+                        )
+                    except EasyTierConnectionError as err:
+                        tcp_read_complete = False
+                        _LOGGER.debug(
+                            "failed to read TCP proxy entries from %s:%s: %s",
+                            self.client.host,
+                            self.client.port,
+                            err,
+                        )
+                        break
+                    except (TimeoutError, EasyTierError) as err:
+                        # The RPC is only registered for some transports; a
+                        # missing service is normal and reported as an error.
+                        _LOGGER.debug(
+                            "TCP proxy domain %s unavailable on %s:%s: %s",
+                            domain,
+                            self.client.host,
+                            self.client.port,
+                            err,
+                        )
+                if tcp_read_complete:
+                    tcp_proxy_entries = tuple(collected_tcp_entries)
+        except (TimeoutError, EasyTierError) as err:
             # Rediscover the network instance after a failure; an EasyTier
             # restart can assign a new instance UUID.
             self._instance = None
@@ -202,7 +404,29 @@ class EasyTierCoordinator(DataUpdateCoordinator[EasyTierData]):
                 f"cannot read EasyTier node {self.client.host}:{self.client.port}: {err}"
             ) from err
 
-        return self._build_data(node, peers, routes, meta, connectors)
+        now = time.monotonic()
+        data = self._build_data(
+            node,
+            peers,
+            routes,
+            meta,
+            connectors,
+            stats=stats,
+            public_ipv6=public_ipv6,
+            foreign_networks=foreign_networks,
+            global_foreign_networks=global_foreign_networks,
+            foreign_network_summary=foreign_network_summary,
+            mapped_listeners=mapped_listeners,
+            vpn_portal=vpn_portal,
+            tcp_proxy_entries=tcp_proxy_entries,
+            acl_stats=acl_stats,
+            acl_whitelist=acl_whitelist,
+            port_forwards=port_forwards,
+        )
+        if previous is not None and self._last_data_monotonic is not None:
+            data = _apply_traffic_rates(previous, data, now - self._last_data_monotonic)
+        self._last_data_monotonic = now
+        return data
 
     @staticmethod
     def _build_data(
@@ -211,6 +435,18 @@ class EasyTierCoordinator(DataUpdateCoordinator[EasyTierData]):
         routes: list[RouteInfo],
         meta: NetworkInstanceMeta | None = None,
         connectors: tuple[ConnectorInfo, ...] = (),
+        *,
+        stats: tuple[MetricSnapshot, ...] = (),
+        public_ipv6: PublicIpv6Info | None = None,
+        foreign_networks: tuple[ForeignNetworkEntry, ...] = (),
+        global_foreign_networks: tuple[GlobalForeignNetworkInfo, ...] = (),
+        foreign_network_summary: tuple[ForeignNetworkSummaryEntry, ...] = (),
+        mapped_listeners: tuple[str, ...] = (),
+        vpn_portal: VpnPortalInfo | None = None,
+        tcp_proxy_entries: tuple[TcpProxyEntry, ...] = (),
+        acl_stats: AclStats | None = None,
+        acl_whitelist: AclWhitelist | None = None,
+        port_forwards: tuple[PortForwardInfo, ...] = (),
     ) -> EasyTierData:
         route_by_peer = {route.peer_id: route for route in routes}
         peer_map: dict[int, PeerData] = {}
@@ -299,4 +535,15 @@ class EasyTierCoordinator(DataUpdateCoordinator[EasyTierData]):
             routes=route_by_peer,
             meta=meta,
             connectors=connectors,
+            stats=stats,
+            public_ipv6=public_ipv6,
+            foreign_networks=foreign_networks,
+            global_foreign_networks=global_foreign_networks,
+            foreign_network_summary=foreign_network_summary,
+            mapped_listeners=mapped_listeners,
+            vpn_portal=vpn_portal,
+            tcp_proxy_entries=tcp_proxy_entries,
+            acl_stats=acl_stats,
+            acl_whitelist=acl_whitelist,
+            port_forwards=port_forwards,
         )

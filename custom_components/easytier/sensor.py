@@ -28,14 +28,14 @@ from .const import (
     CONFIG_SOURCES,
     CONNECTION_OPTIONS,
     CONNECTOR_STATUSES,
-    NAT_TYPES,
     NAT_TYPE_OPTIONS,
+    NAT_TYPES,
     NEXT_HOP_OPTIONS,
     PEER_IDENTITY_TYPES,
     SECURE_AUTH_LEVELS,
     TUNNEL_OPTIONS,
 )
-from .coordinator import EasyTierData, EasyTierCoordinator, PeerData
+from .coordinator import EasyTierCoordinator, EasyTierData, PeerData
 from .entity import EasyTierEntity, EasyTierPeerEntity
 
 PARALLEL_UPDATES = 0

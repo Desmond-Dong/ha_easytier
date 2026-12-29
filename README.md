@@ -2,7 +2,7 @@
 
 <p align="center"><img src="custom_components/easytier/brand/icon.png" alt="EasyTier" width="96"></p>
 
-只读监控 EasyTier 节点：本机节点、peer、路由、延迟、流量、NAT 类型和 connector 状态。  
+只读监控 EasyTier 节点：本机节点、peer、路由、延迟、流量、NAT 类型、connector 和网络服务状态。<br>
 纯 Python 实现，无第三方 Python 依赖，不写入 EasyTier 配置，也不创建 button / switch / select 实体。
 
 ![EasyTier topology panel sample](docs/topology-panel.png)
@@ -21,11 +21,14 @@
   - 虚拟 IPv4、版本、NAT 类型、节点 ID
 - **拓扑面板**（侧边栏 **EasyTier 拓扑**，可在集成条目的配置里开关）
   - 节点图：本机节点、peer（直连 / 中继）、connector
-  - Details：选中节点 / peer / connector 的详细信息
+  - 流量：节点总收发 / 自身 / 转发 / 控制面流量与包数、各 peer 与各实例流量、刷新间速率，可展开全部统计指标
+  - Details：选中节点 / peer / connector 的详细信息（含 STUN、公网 IPv4 / IPv6、鉴权与连接明细）
   - Routes 路由表、Connectors 表
+  - 网络服务：公网 IPv6 前缀 / 租约、外部网络、VPN 门户、映射监听、端口转发、TCP 代理
+  - ACL：规则计数、连接跟踪、全局计数、白名单端口
   - 每 30 秒自动刷新；节点离线时保留上次数据并提示
   - 多个配置条目可切换，支持 `?config_entry=<entry_id>`
-- **只读**：不写 EasyTier 配置；不暴露 `NodeInfo.config`、`network_secret`；诊断信息已脱敏
+- **只读**：不写 EasyTier 配置；不暴露 `NodeInfo.config`、`network_secret`、VPN `client_config`、连接 noise 公钥、`network_secret_digest` 或受信任凭据公钥；诊断信息已脱敏
 - 每 30 秒轮询；节点离线时实体变为 unavailable，Online binary_sensor 为 `off`；peer 消失后实体变为 unavailable 但保留，恢复后 ID 不变
 - 已在 EasyTier `v2.6.4` 上验证
 

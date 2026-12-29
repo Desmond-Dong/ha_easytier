@@ -16,6 +16,9 @@ TO_REDACT = {
     "config",
     "network_secret",
     "network_name",
+    "network_secret_digest",
+    "client_config",
+    "trusted_keys",
     "auth_token",
     "password",
     "secret",
@@ -53,5 +56,39 @@ async def async_get_config_entry_diagnostics(
         if data.meta is not None:
             diagnostics["instance_meta"] = asdict(data.meta)
         diagnostics["connectors"] = [asdict(connector) for connector in data.connectors]
+        diagnostics["stats"] = [
+            {
+                "name": metric.name,
+                "value": metric.value,
+                "rate_per_second": metric.rate_per_second,
+                "labels": {
+                    key: ("**REDACTED**" if key == "network_name" else value)
+                    for key, value in metric.labels
+                },
+            }
+            for metric in data.stats
+        ]
+        if data.public_ipv6 is not None:
+            diagnostics["public_ipv6"] = asdict(data.public_ipv6)
+        diagnostics["foreign_networks"] = [
+            asdict(entry) for entry in data.foreign_networks
+        ]
+        diagnostics["global_foreign_networks"] = [
+            asdict(entry) for entry in data.global_foreign_networks
+        ]
+        diagnostics["foreign_network_summary"] = [
+            asdict(entry) for entry in data.foreign_network_summary
+        ]
+        diagnostics["mapped_listeners"] = list(data.mapped_listeners)
+        if data.vpn_portal is not None:
+            diagnostics["vpn_portal"] = asdict(data.vpn_portal)
+        diagnostics["tcp_proxy_entries"] = [
+            asdict(entry) for entry in data.tcp_proxy_entries
+        ]
+        if data.acl_stats is not None:
+            diagnostics["acl_stats"] = asdict(data.acl_stats)
+        if data.acl_whitelist is not None:
+            diagnostics["acl_whitelist"] = asdict(data.acl_whitelist)
+        diagnostics["port_forwards"] = [asdict(entry) for entry in data.port_forwards]
 
     return async_redact_data(diagnostics, TO_REDACT)

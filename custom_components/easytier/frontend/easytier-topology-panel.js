@@ -4,7 +4,7 @@ const PANEL_TAG = "easytier-topology-panel";
 const STRINGS = {
   en: {
     title: "EasyTier Topology",
-    subtitle: "Read-only view of peers, routes, latency, and connectors",
+    subtitle: "Read-only view of peers, routes, traffic, statistics, and network services",
     auto_refresh: "Auto-refreshes every 30 seconds",
     refresh: "Refresh",
     refreshing: "Refreshing…",
@@ -78,10 +78,118 @@ const STRINGS = {
     relayed_via: "via",
     peer: "Peer",
     close: "Close",
+    network_name: "Network",
+    instance_id: "Instance ID",
+    instance_source: "Instance source",
+    config_permission: "Config permission",
+    virtual_ipv6_prefix: "IPv6 prefix",
+    public_ipv4: "Public IPv4",
+    public_ipv6: "Public IPv6",
+    tcp_ports: "TCP ports",
+    udp_ports: "UDP ports",
+    reported_listeners: "Reported listeners",
+    stun_ports: "STUN port range",
+    stun_updated: "STUN updated",
+    is_client: "Client",
+    secure_auth_level: "Secure auth level",
+    peer_identity_type: "Identity type",
+    connection_network: "Connection network",
+    local_peer_id: "Local peer ID",
+    local_address: "Local address",
+    resolved_remote: "Resolved remote",
+    default_connection: "Default connection",
+    direct_connections: "Direct connections",
+    latency_first_next_hop: "Latency-first next hop",
+    latency_first_cost: "Latency-first cost",
+    latency_first_path_latency: "Latency-first path latency",
+    traffic: "Traffic usage",
+    traffic_subtitle: "Node counters, per-peer and per-instance usage; rates are computed between refreshes",
+    node_traffic: "Node traffic",
+    peer_traffic: "Per-peer traffic",
+    instance_traffic: "Per-instance traffic",
+    traffic_rate_hint: "Rates appear after the next refresh.",
+    total_rx: "Total received",
+    total_tx: "Total sent",
+    self_rx: "Self received",
+    self_tx: "Self sent",
+    forwarded: "Forwarded",
+    control_rx: "Control received",
+    control_tx: "Control sent",
+    rx_rate: "RX rate",
+    tx_rate: "TX rate",
+    rx_packets: "RX packets",
+    tx_packets: "TX packets",
+    stats_metrics: "All statistics metrics",
+    metric: "Metric",
+    labels: "Labels",
+    value: "Value",
+    rate: "Rate",
+    no_traffic: "No traffic statistics reported.",
+    no_peer_traffic: "No peer traffic reported.",
+    no_instance_traffic: "No per-instance traffic reported.",
+    peer_traffic_note: "Selected peer connection counters",
+    public_ipv6_subtitle: "Provider prefix and leases",
+    provider_prefix: "Provider prefix",
+    leases: "Leases",
+    leased_address: "Leased address",
+    valid_until: "Valid until",
+    reused: "Reused",
+    no_public_ipv6: "No public IPv6 information reported.",
+    no_leases: "No leases.",
+    foreign_networks: "Foreign networks",
+    local_foreign_networks: "Local",
+    global_foreign_networks: "Global",
+    foreign_summary: "Summary",
+    my_peer_id: "Local peer ID",
+    network_count: "Networks",
+    peer_count: "Peers",
+    last_updated: "Last updated",
+    no_foreign_networks: "No foreign networks reported.",
+    network_services: "Network services",
+    vpn_portal: "VPN portal",
+    vpn_type: "VPN type",
+    connected_clients: "Connected clients",
+    no_vpn_portal: "VPN portal is not enabled.",
+    mapped_listeners: "Mapped listeners",
+    no_mapped_listeners: "No mapped listeners reported.",
+    port_forwards: "Port forwards",
+    bind_address: "Bind address",
+    destination_address: "Destination",
+    protocol: "Protocol",
+    no_port_forwards: "No port forwards configured.",
+    tcp_proxy: "TCP proxy",
+    transport: "Transport",
+    source_address: "Source",
+    state: "State",
+    started_at: "Started",
+    no_tcp_proxy: "No active TCP proxy connections.",
+    acl: "Access control (ACL)",
+    acl_rules: "Rules",
+    acl_conn_track: "Connection tracking",
+    acl_global: "Global counters",
+    acl_whitelist: "Whitelist ports",
+    rule: "Rule",
+    action: "Action",
+    priority: "Priority",
+    enabled: "Enabled",
+    stateful: "Stateful",
+    ports: "Ports",
+    source_ips: "Source IPs",
+    destination_ips: "Destination IPs",
+    packet_count: "Packets",
+    byte_count: "Bytes",
+    created_at: "Created",
+    last_seen: "Last seen",
+    no_acl_stats: "No ACL statistics reported.",
+    no_acl_rules: "No ACL rules reported.",
+    no_acl_conn_track: "No tracked ACL connections.",
+    no_acl_whitelist: "No whitelist ports configured.",
+    yes: "Yes",
+    no: "No",
   },
   zh: {
     title: "EasyTier 拓扑",
-    subtitle: "只读查看 peer、路由、延迟和 connector",
+    subtitle: "只读查看 peer、路由、流量、统计和网络服务",
     auto_refresh: "每 30 秒自动刷新",
     refresh: "刷新",
     refreshing: "正在刷新…",
@@ -155,6 +263,114 @@ const STRINGS = {
     relayed_via: "经由",
     peer: "Peer",
     close: "关闭",
+    network_name: "网络名",
+    instance_id: "实例 ID",
+    instance_source: "实例来源",
+    config_permission: "配置权限",
+    virtual_ipv6_prefix: "IPv6 前缀",
+    public_ipv4: "公网 IPv4",
+    public_ipv6: "公网 IPv6",
+    tcp_ports: "TCP 端口",
+    udp_ports: "UDP 端口",
+    reported_listeners: "上报监听地址",
+    stun_ports: "STUN 端口范围",
+    stun_updated: "STUN 更新时间",
+    is_client: "客户端",
+    secure_auth_level: "安全认证级别",
+    peer_identity_type: "身份类型",
+    connection_network: "连接网络",
+    local_peer_id: "本端 Peer ID",
+    local_address: "本地地址",
+    resolved_remote: "解析后远端地址",
+    default_connection: "默认连接",
+    direct_connections: "直连连接 ID",
+    latency_first_next_hop: "最低延迟下一跳",
+    latency_first_cost: "最低延迟开销",
+    latency_first_path_latency: "最低延迟路径延迟",
+    traffic: "流量使用",
+    traffic_subtitle: "节点计数、各 Peer 与各实例流量；速率按刷新间隔计算",
+    node_traffic: "节点流量",
+    peer_traffic: "各 Peer 流量",
+    instance_traffic: "各实例流量",
+    traffic_rate_hint: "速率将在下次刷新后显示。",
+    total_rx: "总接收",
+    total_tx: "总发送",
+    self_rx: "本机接收",
+    self_tx: "本机发送",
+    forwarded: "转发",
+    control_rx: "控制面接收",
+    control_tx: "控制面发送",
+    rx_rate: "接收速率",
+    tx_rate: "发送速率",
+    rx_packets: "接收包数",
+    tx_packets: "发送包数",
+    stats_metrics: "全部统计指标",
+    metric: "指标",
+    labels: "标签",
+    value: "数值",
+    rate: "速率",
+    no_traffic: "未报告流量统计。",
+    no_peer_traffic: "未报告 peer 流量。",
+    no_instance_traffic: "未报告实例流量。",
+    peer_traffic_note: "当前选中连接的计数",
+    public_ipv6_subtitle: "分配前缀与租约",
+    provider_prefix: "分配前缀",
+    leases: "租约",
+    leased_address: "租约地址",
+    valid_until: "有效期至",
+    reused: "复用",
+    no_public_ipv6: "未报告公网 IPv6 信息。",
+    no_leases: "无租约。",
+    foreign_networks: "外部网络",
+    local_foreign_networks: "本地",
+    global_foreign_networks: "全局",
+    foreign_summary: "汇总",
+    my_peer_id: "本网络 Peer ID",
+    network_count: "网络数",
+    peer_count: "Peer 数",
+    last_updated: "更新时间",
+    no_foreign_networks: "未报告外部网络。",
+    network_services: "网络服务",
+    vpn_portal: "VPN 门户",
+    vpn_type: "VPN 类型",
+    connected_clients: "已连接客户端",
+    no_vpn_portal: "未启用 VPN 门户。",
+    mapped_listeners: "映射监听",
+    no_mapped_listeners: "未报告映射监听。",
+    port_forwards: "端口转发",
+    bind_address: "监听地址",
+    destination_address: "目标地址",
+    protocol: "协议",
+    no_port_forwards: "未配置端口转发。",
+    tcp_proxy: "TCP 代理",
+    transport: "传输",
+    source_address: "源地址",
+    state: "状态",
+    started_at: "开始时间",
+    no_tcp_proxy: "无活动 TCP 代理连接。",
+    acl: "访问控制（ACL）",
+    acl_rules: "规则",
+    acl_conn_track: "连接跟踪",
+    acl_global: "全局计数",
+    acl_whitelist: "白名单端口",
+    rule: "规则",
+    action: "动作",
+    priority: "优先级",
+    enabled: "启用",
+    stateful: "有状态",
+    ports: "端口",
+    source_ips: "源 IP",
+    destination_ips: "目标 IP",
+    packet_count: "包数",
+    byte_count: "字节数",
+    created_at: "创建时间",
+    last_seen: "最近出现",
+    no_acl_stats: "未报告 ACL 统计。",
+    no_acl_rules: "未报告 ACL 规则。",
+    no_acl_conn_track: "无 ACL 跟踪连接。",
+    no_acl_whitelist: "未配置白名单端口。",
+    yes: "是",
+    no: "否",
   },
 };
 
@@ -189,6 +405,16 @@ const CONNECTOR_STATUS = {
   0: { key: "connected", en: "Connected", zh: "已连接" },
   1: { key: "disconnected", en: "Disconnected", zh: "未连接" },
   2: { key: "connecting", en: "Connecting", zh: "连接中" },
+};
+
+const PERMISSION_LABELS = {
+  en: { read_only: "Read-only", no_delete: "No delete", read_write: "Read/write" },
+  zh: { read_only: "只读", no_delete: "禁止删除", read_write: "可读写" },
+};
+
+const CONFIG_SOURCE_LABELS = {
+  en: { user: "User", webhook: "Webhook", unspecified: "Unspecified" },
+  zh: { user: "用户", webhook: "Webhook", unspecified: "未指定" },
 };
 
 function escapeHtml(value) {
@@ -277,6 +503,148 @@ function formatNumber(value, fallback = "—") {
 function listValue(value, separator = ", ") {
   const items = asArray(value).filter(hasValue);
   return items.length ? items.join(separator) : "—";
+}
+
+function formatByteRate(value) {
+  if (!hasValue(value)) {
+    return "—";
+  }
+  let number = Number(value);
+  if (!Number.isFinite(number)) {
+    return "—";
+  }
+  const units = ["B/s", "KiB/s", "MiB/s", "GiB/s", "TiB/s"];
+  let unitIndex = 0;
+  while (number >= 1024 && unitIndex < units.length - 1) {
+    number /= 1024;
+    unitIndex += 1;
+  }
+  const digits = unitIndex === 0 ? (number < 10 ? 1 : 0) : 1;
+  return `${number.toFixed(digits)} ${units[unitIndex]}`;
+}
+
+function formatCountRate(value) {
+  if (!hasValue(value)) {
+    return "—";
+  }
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    return "—";
+  }
+  return `${number.toFixed(number < 10 ? 2 : 1).replace(/\.0+$/, "")}/s`;
+}
+
+function formatTimestamp(value) {
+  if (!hasValue(value)) {
+    return "—";
+  }
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) {
+    return "—";
+  }
+  const date = new Date(number * 1000);
+  if (Number.isNaN(date.getTime())) {
+    return String(value);
+  }
+  return date.toLocaleString([], {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+function formatBool(value, t) {
+  return value ? t("yes") : t("no");
+}
+
+function shortId(value, length = 8) {
+  if (!hasValue(value)) {
+    return "—";
+  }
+  const text = String(value);
+  return text.length > length ? `${text.slice(0, length)}…` : text;
+}
+
+function isByteMetric(name) {
+  return String(name || "").includes("bytes");
+}
+
+function formatMetricValue(name, value) {
+  if (!hasValue(value)) {
+    return "—";
+  }
+  return isByteMetric(name) ? formatBytes(value) : formatNumber(value);
+}
+
+function formatMetricRate(name, rate) {
+  if (!hasValue(rate)) {
+    return "—";
+  }
+  return isByteMetric(name) ? formatByteRate(rate) : formatCountRate(rate);
+}
+
+function metricTotal(entry, name) {
+  let value = 0;
+  let found = false;
+  let rate = 0;
+  let hasRate = false;
+  for (const metric of asArray(entry.stats)) {
+    if (metric.name !== name) {
+      continue;
+    }
+    const number = Number(metric.value);
+    if (Number.isFinite(number)) {
+      value += number;
+      found = true;
+    }
+    if (hasValue(metric.rate_per_second) && Number.isFinite(Number(metric.rate_per_second))) {
+      rate += Number(metric.rate_per_second);
+      hasRate = true;
+    }
+  }
+  return { present: found, value: found ? value : null, rate: hasRate ? rate : null };
+}
+
+function sumMetricByLabel(entry, metricName, labelKey, labelValue, rateField = "value") {
+  let total = 0;
+  let found = false;
+  for (const metric of asArray(entry.stats)) {
+    if (metric.name !== metricName) {
+      continue;
+    }
+    if (metric.labels?.[labelKey] !== labelValue) {
+      continue;
+    }
+    const raw = rateField === "rate" ? metric.rate_per_second : metric.value;
+    if (!hasValue(raw) || !Number.isFinite(Number(raw))) {
+      continue;
+    }
+    total += Number(raw);
+    found = true;
+  }
+  return found ? total : null;
+}
+
+function renderTable(headers, rows) {
+  return `<div class="table-wrap">
+    <table>
+      <thead><tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.join("")}</tbody>
+    </table>
+  </div>`;
+}
+
+function renderChips(items, emptyText, t) {
+  const values = asArray(items).filter(hasValue);
+  if (!values.length) {
+    return `<div class="empty-inline">${escapeHtml(emptyText)}</div>`;
+  }
+  return `<div class="chip-list">${values
+    .map((value) => `<span class="chip">${escapeHtml(value)}</span>`)
+    .join("")}</div>`;
 }
 
 function connectorStatus(connector, t) {
@@ -542,9 +910,20 @@ function renderConnections(peer, t) {
       <div class="connection-grid">
         ${kv(t("latency"), escapeHtml(formatLatency(connection.latency_ms)))}
         ${kv(t("packet_loss"), escapeHtml(formatPercent(connection.loss_rate)))}
-        ${kv(t("rx"), escapeHtml(formatBytes(connection.rx_bytes)))}
-        ${kv(t("tx"), escapeHtml(formatBytes(connection.tx_bytes)))}
-        ${kv(t("address"), escapeHtml(connection.remote_addr || connection.resolved_remote_addr || t("none")))}
+        ${kv(t("connection_network"), escapeHtml(connection.network_name || t("none")))}
+        ${kv(t("local_peer_id"), escapeHtml(formatNumber(connection.local_peer_id)))}
+        ${kv(t("tunnel"), escapeHtml(connection.tunnel || t("unknown")))}
+        ${kv(t("rx"), escapeHtml(`${formatBytes(connection.rx_bytes)} · ${formatByteRate(connection.rx_rate_bytes_per_second)}`))}
+        ${kv(t("tx"), escapeHtml(`${formatBytes(connection.tx_bytes)} · ${formatByteRate(connection.tx_rate_bytes_per_second)}`))}
+        ${kv(t("rx_packets"), escapeHtml(formatNumber(connection.rx_packets)))}
+        ${kv(t("tx_packets"), escapeHtml(formatNumber(connection.tx_packets)))}
+        ${kv(t("local_address"), escapeHtml(connection.local_addr || t("none")))}
+        ${kv(t("address"), escapeHtml(connection.remote_addr || t("none")))}
+        ${kv(t("resolved_remote"), escapeHtml(connection.resolved_remote_addr || t("none")))}
+        ${kv(t("is_client"), escapeHtml(formatBool(connection.is_client, t)))}
+        ${kv(t("secure_auth_level"), escapeHtml(formatNumber(connection.secure_auth_level)))}
+        ${kv(t("peer_identity_type"), escapeHtml(formatNumber(connection.peer_identity_type)))}
+        ${kv(t("features"), escapeHtml(listValue(connection.features)))}
       </div>
     </div>`;
   }
@@ -563,6 +942,12 @@ function renderDetails(entry, selection, t, lang) {
         : peer.next_hop_peer_id === peer.peer_id
           ? `${t("direct")} (${peer.next_hop_hostname || peer.hostname || `#${peer.peer_id}`})`
           : `${peer.next_hop_hostname || `Peer ${peer.next_hop_peer_id}`} (#${peer.next_hop_peer_id})`;
+      const latencyFirstHop = hasValue(peer.latency_first_next_hop_peer_id)
+        ? `${peer.latency_first_next_hop_hostname || `Peer ${peer.latency_first_next_hop_peer_id}`} (#${peer.latency_first_next_hop_peer_id})`
+        : null;
+      const peerFeatures = Array.from(
+        new Set([...asArray(peer.features), ...asArray(peer.feature_flags)]),
+      );
       const rows = [
         kv(t("hostname"), escapeHtml(peer.hostname || t("none"))),
         kv(t("peer_id"), escapeHtml(formatNumber(peer.peer_id))),
@@ -573,8 +958,29 @@ function renderDetails(entry, selection, t, lang) {
         kv(t("tunnel"), escapeHtml(peer.tunnel || t("unknown"))),
         kv(t("next_hop"), escapeHtml(nextHop)),
         kv(t("route_cost"), escapeHtml(formatNumber(peer.cost))),
+        kv(
+          t("latency_first_next_hop"),
+          latencyFirstHop ? escapeHtml(latencyFirstHop) : null,
+        ),
+        kv(
+          t("latency_first_cost"),
+          hasValue(peer.latency_first_cost)
+            ? escapeHtml(formatNumber(peer.latency_first_cost))
+            : null,
+        ),
+        kv(
+          t("latency_first_path_latency"),
+          hasValue(peer.latency_first_path_latency_ms)
+            ? escapeHtml(formatLatency(peer.latency_first_path_latency_ms))
+            : null,
+        ),
         kv(t("virtual_ipv4"), escapeHtml(peer.virtual_ipv4 || t("none"))),
         kv(t("virtual_ipv6"), escapeHtml(peer.virtual_ipv6 || t("none"))),
+        kv(
+          t("virtual_ipv6_prefix"),
+          peer.virtual_ipv6_prefix ? escapeHtml(peer.virtual_ipv6_prefix) : null,
+        ),
+        kv(t("instance_id"), escapeHtml(peer.inst_id || t("none"))),
         kv(
           t("nat_type"),
           escapeHtml(
@@ -582,9 +988,28 @@ function renderDetails(entry, selection, t, lang) {
           ),
         ),
         kv(t("public_ips"), escapeHtml(listValue(peer.public_ips))),
+        kv(t("public_ipv6"), escapeHtml(peer.public_ipv6 || t("none"))),
+        kv(t("proxy_cidrs"), escapeHtml(listValue(peer.proxy_cidrs))),
         kv(t("version"), escapeHtml(peer.version || t("none"))),
+        kv(t("is_client"), escapeHtml(formatBool(peer.is_client, t))),
+        kv(t("secure_auth_level"), escapeHtml(formatNumber(peer.secure_auth_level))),
+        kv(t("peer_identity_type"), escapeHtml(formatNumber(peer.peer_identity_type))),
         kv(t("connections"), escapeHtml(formatNumber(peer.conn_count))),
-        kv(t("features"), escapeHtml(listValue(peer.features))),
+        kv(
+          t("default_connection"),
+          peer.default_conn_id ? escapeHtml(peer.default_conn_id) : null,
+        ),
+        kv(
+          t("direct_connections"),
+          asArray(peer.direct_conn_ids).length
+            ? escapeHtml(listValue(peer.direct_conn_ids))
+            : null,
+        ),
+        kv(t("rx"), escapeHtml(`${formatBytes(peer.rx_bytes)} · ${formatByteRate(peer.rx_rate_bytes_per_second)}`)),
+        kv(t("tx"), escapeHtml(`${formatBytes(peer.tx_bytes)} · ${formatByteRate(peer.tx_rate_bytes_per_second)}`)),
+        kv(t("rx_packets"), escapeHtml(formatNumber(peer.rx_packets))),
+        kv(t("tx_packets"), escapeHtml(formatNumber(peer.tx_packets))),
+        kv(t("features"), escapeHtml(listValue(peerFeatures))),
       ].join("");
       return `<div class="details-head">
         <div>
@@ -621,24 +1046,64 @@ function renderDetails(entry, selection, t, lang) {
   }
 
   const node = entry.node || {};
+  const permissionLabel = node.config_permission_label
+    ? PERMISSION_LABELS[lang]?.[node.config_permission_label] ||
+      PERMISSION_LABELS.en[node.config_permission_label] ||
+      node.config_permission_label
+    : null;
+  const sourceLabel = node.instance_source_label
+    ? CONFIG_SOURCE_LABELS[lang]?.[node.instance_source_label] ||
+      CONFIG_SOURCE_LABELS.en[node.instance_source_label] ||
+      node.instance_source_label
+    : null;
+  const stunPorts = Number(node.stun_min_port) > 0 || Number(node.stun_max_port) > 0
+    ? `${formatNumber(node.stun_min_port, "—")} – ${formatNumber(node.stun_max_port, "—")}`
+    : null;
   const rows = [
     kv(t("hostname"), escapeHtml(node.hostname || t("none"))),
     kv(t("peer_id"), escapeHtml(formatNumber(node.peer_id))),
+    kv(t("network_name"), escapeHtml(node.network_name || t("none"))),
     kv(t("instance"), escapeHtml(node.instance_name || t("none"))),
+    kv(t("instance_id"), escapeHtml(node.inst_id || t("none"))),
     kv(t("version"), escapeHtml(node.version || t("none"))),
     kv(t("virtual_ipv4"), escapeHtml(node.virtual_ipv4 || t("none"))),
+    kv(t("virtual_ipv6"), escapeHtml(node.virtual_ipv6 || t("none"))),
+    kv(
+      t("virtual_ipv6_prefix"),
+      node.virtual_ipv6_prefix ? escapeHtml(node.virtual_ipv6_prefix) : null,
+    ),
     kv(t("interface_ipv4"), escapeHtml(listValue(node.interface_ipv4s))),
     kv(t("interface_ipv6"), escapeHtml(listValue(node.interface_ipv6s))),
+    kv(t("public_ipv4"), escapeHtml(node.ip_list_public_ipv4 || t("none"))),
     kv(t("public_ips"), escapeHtml(listValue(node.public_ips))),
+    kv(
+      t("public_ipv6"),
+      escapeHtml(node.ip_list_public_ipv6 || node.virtual_ipv6 || t("none")),
+    ),
     kv(
       t("nat_type"),
       escapeHtml(
         `${natLabel(node.nat_udp, lang, t)} / ${natLabel(node.nat_tcp, lang, t)}`,
       ),
     ),
+    kv(t("stun_ports"), stunPorts ? escapeHtml(stunPorts) : null),
+    kv(
+      t("stun_updated"),
+      hasValue(node.stun_last_update_time) && node.stun_last_update_time > 0
+        ? escapeHtml(formatTimestamp(node.stun_last_update_time))
+        : null,
+    ),
     kv(t("listen_addresses"), escapeHtml(listValue(node.listeners))),
+    kv(
+      t("reported_listeners"),
+      asArray(node.ip_list_listeners).length
+        ? escapeHtml(listValue(node.ip_list_listeners))
+        : null,
+    ),
     kv(t("proxy_cidrs"), escapeHtml(listValue(node.proxy_cidrs))),
     kv(t("features"), escapeHtml(listValue(node.feature_flags))),
+    kv(t("instance_source"), sourceLabel ? escapeHtml(sourceLabel) : null),
+    kv(t("config_permission"), permissionLabel ? escapeHtml(permissionLabel) : null),
   ].join("");
   return `<div class="details-head">
     <div>
@@ -690,8 +1155,32 @@ function renderRouteTable(entry, t) {
             : `${route.next_hop_hostname || `Peer ${route.next_hop_peer_id}`} (#${route.next_hop_peer_id})`;
       const title = route.hostname || peer?.hostname || `Peer ${route.peer_id}`;
       const virtualIp = route.virtual_ipv4 || peer?.virtual_ipv4;
+      const extras = [
+        virtualIp ? virtualIp : null,
+        route.virtual_ipv6 ? `IPv6 ${route.virtual_ipv6}` : null,
+        route.version ? `v${route.version}` : null,
+        route.inst_id ? `inst ${route.inst_id}` : null,
+        route.nat_udp || route.nat_tcp
+          ? `${natLabel(route.nat_udp, t.lang, t)} / ${natLabel(route.nat_tcp, t.lang, t)}`
+          : null,
+        asArray(route.public_ips).length
+          ? `public ${route.public_ips.join(", ")}`
+          : null,
+        route.public_ipv6 ? `public IPv6 ${route.public_ipv6}` : null,
+        asArray(route.proxy_cidrs).length
+          ? `proxy ${route.proxy_cidrs.join(", ")}`
+          : null,
+        asArray(route.feature_flags).length
+          ? `features ${route.feature_flags.join(", ")}`
+          : null,
+        hasValue(route.latency_first_next_hop_peer_id)
+          ? `LF hop #${route.latency_first_next_hop_peer_id}${hasValue(route.latency_first_cost) ? ` (${route.latency_first_cost})` : ""}${hasValue(route.latency_first_path_latency_ms) ? ` · ${route.latency_first_path_latency_ms} ms` : ""}`
+          : null,
+      ]
+        .filter(hasValue)
+        .join(" · ");
       return `<tr>
-        <td><span class="table-title">${escapeHtml(title)}</span><span class="table-sub">#${escapeHtml(route.peer_id)}${virtualIp ? ` · ${escapeHtml(virtualIp)}` : ""}${peer ? "" : ` · ${escapeHtml(t("no_peers"))}`}</span></td>
+        <td><span class="table-title">${escapeHtml(title)}</span><span class="table-sub">#${escapeHtml(route.peer_id)}${peer ? "" : ` · ${escapeHtml(t("no_peers"))}`}</span>${extras ? `<span class="table-sub">${escapeHtml(extras)}</span>` : ""}</td>
         <td><span class="pill ${peer?.direct ? "status-connected" : "status-relayed"}">${escapeHtml(connectionLabel)}</span></td>
         <td>${escapeHtml(nextHop)}</td>
         <td>${escapeHtml(formatLatency(route.path_latency_ms ?? peer?.path_latency_ms))}</td>
@@ -745,6 +1234,567 @@ function renderConnectorTable(entry, t) {
       </thead>
       <tbody>${rows}</tbody>
     </table>
+  </div>`;
+}
+
+function renderTraffic(entry, t) {
+  const metrics = asArray(entry.stats);
+  const peers = asArray(entry.peers);
+  const nodeCardDefs = [
+    { label: t("total_rx"), name: "traffic_bytes_rx", kind: "bytes" },
+    { label: t("total_tx"), name: "traffic_bytes_tx", kind: "bytes" },
+    { label: t("self_rx"), name: "traffic_bytes_self_rx", kind: "bytes" },
+    { label: t("self_tx"), name: "traffic_bytes_self_tx", kind: "bytes" },
+    { label: t("forwarded"), name: "traffic_bytes_forwarded", kind: "bytes" },
+    { label: t("control_rx"), name: "traffic_control_bytes_rx", kind: "bytes" },
+    { label: t("control_tx"), name: "traffic_control_bytes_tx", kind: "bytes" },
+    { label: t("rx_packets"), name: "traffic_packets_rx", kind: "count" },
+    { label: t("tx_packets"), name: "traffic_packets_tx", kind: "count" },
+  ];
+  const cards = nodeCardDefs
+    .map((def) => {
+      const total = metricTotal(entry, def.name);
+      const value = !total.present
+        ? "—"
+        : def.kind === "bytes"
+          ? formatBytes(total.value)
+          : formatNumber(total.value);
+      const rate = total.rate === null
+        ? "—"
+        : def.kind === "bytes"
+          ? formatByteRate(total.rate)
+          : formatCountRate(total.rate);
+      return `<div class="traffic-item">
+        <div class="traffic-label">${escapeHtml(def.label)}</div>
+        <div class="traffic-value">${escapeHtml(value)}</div>
+        <div class="traffic-rate">${escapeHtml(rate)}</div>
+      </div>`;
+    })
+    .join("");
+
+  const hasAnyRate = metrics.some((metric) => hasValue(metric.rate_per_second));
+  const rateHint =
+    metrics.length && !hasAnyRate
+      ? `<div class="section-sub">${escapeHtml(t("traffic_rate_hint"))}</div>`
+      : "";
+  const nodeSection = metrics.length
+    ? `<div class="traffic-grid">${cards}</div>`
+    : `<div class="empty-inline">${escapeHtml(t("no_traffic"))}</div>`;
+
+  const peerRows = peers.map((peer) => {
+    const title = peer.hostname || `Peer ${peer.peer_id}`;
+    const sub = `#${peer.peer_id}${peer.virtual_ipv4 ? ` · ${peer.virtual_ipv4}` : ""}${asArray(peer.connections).length > 1 ? ` · ${peer.conn_count} conn` : ""}`;
+    return `<tr>
+      <td><span class="table-title">${escapeHtml(title)}</span><span class="table-sub">${escapeHtml(sub)}</span></td>
+      <td><span class="pill ${peer.direct ? "status-connected" : "status-relayed"}">${escapeHtml(peer.direct ? t("direct") : t("relayed"))}</span></td>
+      <td>${escapeHtml(formatBytes(peer.rx_bytes))}</td>
+      <td>${escapeHtml(formatBytes(peer.tx_bytes))}</td>
+      <td>${escapeHtml(formatByteRate(peer.rx_rate_bytes_per_second))}</td>
+      <td>${escapeHtml(formatByteRate(peer.tx_rate_bytes_per_second))}</td>
+      <td>${escapeHtml(formatNumber(peer.rx_packets))}</td>
+      <td>${escapeHtml(formatNumber(peer.tx_packets))}</td>
+    </tr>`;
+  });
+  const peerSection = peerRows.length
+    ? renderTable(
+        [
+          t("peer"),
+          t("connection"),
+          t("rx"),
+          t("tx"),
+          t("rx_rate"),
+          t("tx_rate"),
+          t("rx_packets"),
+          t("tx_packets"),
+        ],
+        peerRows,
+      )
+    : `<div class="empty-inline">${escapeHtml(t("no_peer_traffic"))}</div>`;
+
+  const instanceIds = new Set();
+  for (const metric of metrics) {
+    if (
+      metric.name === "traffic_bytes_rx_by_instance" ||
+      metric.name === "traffic_packets_rx_by_instance"
+    ) {
+      const id = metric.labels?.from_instance_id;
+      if (id) {
+        instanceIds.add(id);
+      }
+    } else if (
+      metric.name === "traffic_bytes_tx_by_instance" ||
+      metric.name === "traffic_packets_tx_by_instance"
+    ) {
+      const id = metric.labels?.to_instance_id;
+      if (id) {
+        instanceIds.add(id);
+      }
+    }
+  }
+  const localId = entry.node?.inst_id;
+  const peersByInstance = new Map();
+  for (const peer of peers) {
+    if (peer.inst_id) {
+      peersByInstance.set(peer.inst_id, peer);
+    }
+  }
+  const instanceRows = Array.from(instanceIds)
+    .map((id) => {
+      const peer = peersByInstance.get(id);
+      const isLocal = id === localId;
+      const title = isLocal
+        ? entry.node?.hostname || t("local_node")
+        : peer?.hostname || `Instance ${shortId(id, 12)}`;
+      const subParts = [];
+      if (isLocal) {
+        subParts.push(t("local_node"));
+      }
+      if (peer) {
+        subParts.push(`#${peer.peer_id}`);
+      }
+      subParts.push(shortId(id, 12));
+      const rxBytes = sumMetricByLabel(
+        entry,
+        "traffic_bytes_rx_by_instance",
+        "from_instance_id",
+        id,
+      );
+      const txBytes = sumMetricByLabel(
+        entry,
+        "traffic_bytes_tx_by_instance",
+        "to_instance_id",
+        id,
+      );
+      const rxRate = sumMetricByLabel(
+        entry,
+        "traffic_bytes_rx_by_instance",
+        "from_instance_id",
+        id,
+        "rate",
+      );
+      const txRate = sumMetricByLabel(
+        entry,
+        "traffic_bytes_tx_by_instance",
+        "to_instance_id",
+        id,
+        "rate",
+      );
+      const rxPackets = sumMetricByLabel(
+        entry,
+        "traffic_packets_rx_by_instance",
+        "from_instance_id",
+        id,
+      );
+      const txPackets = sumMetricByLabel(
+        entry,
+        "traffic_packets_tx_by_instance",
+        "to_instance_id",
+        id,
+      );
+      return {
+        isLocal,
+        title,
+        sub: subParts.join(" · "),
+        rxBytes,
+        txBytes,
+        rxRate,
+        txRate,
+        rxPackets,
+        txPackets,
+      };
+    })
+    .sort((a, b) => {
+      if (a.isLocal !== b.isLocal) {
+        return a.isLocal ? -1 : 1;
+      }
+      return String(a.title).localeCompare(String(b.title));
+    })
+    .map(
+      (row) => `<tr>
+        <td><span class="table-title">${escapeHtml(row.title)}</span><span class="table-sub">${escapeHtml(row.sub)}</span></td>
+        <td>${escapeHtml(formatBytes(row.rxBytes))}</td>
+        <td>${escapeHtml(formatBytes(row.txBytes))}</td>
+        <td>${escapeHtml(formatByteRate(row.rxRate))}</td>
+        <td>${escapeHtml(formatByteRate(row.txRate))}</td>
+        <td>${escapeHtml(formatNumber(row.rxPackets))}</td>
+        <td>${escapeHtml(formatNumber(row.txPackets))}</td>
+      </tr>`,
+    );
+  const instanceSection = instanceRows.length
+    ? renderTable(
+        [
+          t("instance"),
+          t("rx"),
+          t("tx"),
+          t("rx_rate"),
+          t("tx_rate"),
+          t("rx_packets"),
+          t("tx_packets"),
+        ],
+        instanceRows,
+      )
+    : `<div class="empty-inline">${escapeHtml(t("no_instance_traffic"))}</div>`;
+
+  const sortedMetrics = metrics
+    .slice()
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const metricRows = sortedMetrics.map((metric) => {
+    const labels = Object.entries(metric.labels || {})
+      .map(([key, value]) => `${key}=${value}`)
+      .join(", ");
+    return `<tr>
+      <td><span class="table-title mono">${escapeHtml(metric.name)}</span></td>
+      <td><span class="table-sub mono">${escapeHtml(labels || "—")}</span></td>
+      <td>${escapeHtml(formatMetricValue(metric.name, metric.value))}</td>
+      <td>${escapeHtml(formatMetricRate(metric.name, metric.rate_per_second))}</td>
+    </tr>`;
+  });
+  const metricDisclosure = metrics.length
+    ? `<details class="disclosure">
+        <summary>
+          <span>${escapeHtml(t("stats_metrics"))}</span>
+          <span class="count-badge">${metrics.length}</span>
+        </summary>
+        ${renderTable(
+          [t("metric"), t("labels"), t("value"), t("rate")],
+          metricRows,
+        )}
+      </details>`
+    : "";
+
+  return `<section class="card traffic-card">
+    <div class="section-head">
+      <div>
+        <h2>${escapeHtml(t("traffic"))}</h2>
+        <div class="section-sub">${escapeHtml(t("traffic_subtitle"))}</div>
+      </div>
+      ${rateHint}
+    </div>
+    <h3>${escapeHtml(t("node_traffic"))}</h3>
+    ${nodeSection}
+    <h3>${escapeHtml(t("peer_traffic"))} <span class="section-sub">· ${escapeHtml(t("peer_traffic_note"))}</span></h3>
+    ${peerSection}
+    <h3>${escapeHtml(t("instance_traffic"))}</h3>
+    ${instanceSection}
+    ${metricDisclosure}
+  </section>`;
+}
+
+function renderPublicIpv6(entry, t) {
+  const info = entry.public_ipv6;
+  if (!info) {
+    return `<div class="empty-inline">${escapeHtml(t("no_public_ipv6"))}</div>`;
+  }
+  const leases = asArray(info.leases);
+  let html = `<dl class="details-list compact">${kv(
+    t("provider_prefix"),
+    escapeHtml(info.provider_prefix || t("none")),
+  )}</dl>`;
+  if (!leases.length) {
+    return `${html}<div class="empty-inline">${escapeHtml(t("no_leases"))}</div>`;
+  }
+  const rows = leases.map(
+    (lease) => `<tr>
+      <td><span class="table-title">${escapeHtml(lease.peer_hostname || `Peer ${lease.peer_id}`)}</span><span class="table-sub">#${escapeHtml(lease.peer_id)} · ${escapeHtml(lease.inst_id || "—")}</span></td>
+      <td><span class="mono">${escapeHtml(lease.leased_addr || "—")}</span></td>
+      <td>${escapeHtml(formatTimestamp(lease.valid_until_unix_seconds))}</td>
+      <td>${escapeHtml(formatBool(lease.reused, t))}</td>
+    </tr>`,
+  );
+  html += `<h4 class="subhead">${escapeHtml(t("leases"))} <span class="count-badge">${leases.length}</span></h4>`;
+  html += renderTable(
+    [t("peer"), t("leased_address"), t("valid_until"), t("reused")],
+    rows,
+  );
+  return html;
+}
+
+function renderForeignNetworks(entry, t) {
+  const groups = entry.foreign_networks || {};
+  const local = asArray(groups.local);
+  const globalNetworks = asArray(groups.global);
+  const summary = asArray(groups.summary);
+  if (!local.length && !globalNetworks.length && !summary.length) {
+    return `<div class="empty-inline">${escapeHtml(t("no_foreign_networks"))}</div>`;
+  }
+  let html = "";
+  if (local.length) {
+    html += `<h4 class="subhead">${escapeHtml(t("local_foreign_networks"))}</h4>`;
+    for (const network of local) {
+      const peerRows = asArray(network.peers).map(
+        (peer) => `<tr>
+          <td><span class="table-title">${escapeHtml(peer.hostname || `Peer ${peer.peer_id}`)}</span><span class="table-sub">#${escapeHtml(peer.peer_id)}${peer.tunnel ? ` · ${escapeHtml(peer.tunnel)}` : ""}</span></td>
+          <td><span class="pill ${peer.direct ? "status-connected" : "status-relayed"}">${escapeHtml(peer.direct ? t("direct") : t("relayed"))}</span></td>
+          <td>${escapeHtml(formatBytes(peer.rx_bytes))}</td>
+          <td>${escapeHtml(formatBytes(peer.tx_bytes))}</td>
+          <td>${escapeHtml(formatLatency(peer.latency_ms))}</td>
+        </tr>`,
+      );
+      html += `<div class="connection-item foreign-item">
+        <div class="connection-head">
+          <span class="connection-title">${escapeHtml(network.network_name || t("none"))}</span>
+          <span class="pill">${escapeHtml(t("my_peer_id"))} #${escapeHtml(formatNumber(network.my_peer_id))}</span>
+        </div>
+        ${peerRows.length ? renderTable([t("peer"), t("connection"), t("rx"), t("tx"), t("latency")], peerRows) : `<div class="empty-inline">${escapeHtml(t("no_peers"))}</div>`}
+      </div>`;
+    }
+  }
+  if (globalNetworks.length) {
+    html += `<h4 class="subhead">${escapeHtml(t("global_foreign_networks"))}</h4>`;
+    for (const group of globalNetworks) {
+      const items = asArray(group.networks).map(
+        (network) => `<div class="foreign-network-row">
+          <span class="table-title">${escapeHtml(network.network_name || t("none"))}</span>
+          <span class="table-sub">${escapeHtml(t("peer_count"))}: ${escapeHtml(listValue(asArray(network.peer_ids).map((id) => `#${id}`)))} · v${escapeHtml(formatNumber(network.version))} · ${escapeHtml(network.last_updated || "—")}</span>
+        </div>`,
+      );
+      html += `<div class="connection-item">
+        <div class="connection-head">
+          <span class="connection-title">${escapeHtml(group.peer_hostname || `Peer ${group.peer_id}`)}</span>
+          <span class="pill">#${escapeHtml(group.peer_id)}</span>
+        </div>
+        ${items.length ? `<div class="stack">${items.join("")}</div>` : `<div class="empty-inline">${escapeHtml(t("no_foreign_networks"))}</div>`}
+      </div>`;
+    }
+  }
+  if (summary.length) {
+    html += `<h4 class="subhead">${escapeHtml(t("foreign_summary"))}</h4>`;
+    const rows = summary.map(
+      (item) => `<tr>
+        <td><span class="table-title">${escapeHtml(item.peer_hostname || `Peer ${item.peer_id}`)}</span><span class="table-sub">#${escapeHtml(item.peer_id)}</span></td>
+        <td>${escapeHtml(formatNumber(item.network_count))}</td>
+        <td>${escapeHtml(formatNumber(item.peer_count))}</td>
+      </tr>`,
+    );
+    html += renderTable([t("peer"), t("network_count"), t("peer_count")], rows);
+  }
+  return html;
+}
+
+function renderVpnPortal(entry, t) {
+  const portal = entry.vpn_portal;
+  if (!portal || !portal.vpn_type) {
+    return `<div class="empty-inline">${escapeHtml(t("no_vpn_portal"))}</div>`;
+  }
+  const clients = asArray(portal.connected_clients);
+  let html = `<dl class="details-list compact">
+    ${kv(t("vpn_type"), escapeHtml(portal.vpn_type))}
+    ${kv(t("connected_clients"), escapeHtml(String(clients.length)))}
+  </dl>`;
+  if (clients.length) {
+    html += renderChips(clients, "", t);
+  }
+  return html;
+}
+
+function renderPortForwards(entry, t) {
+  const items = asArray(entry.port_forwards);
+  if (!items.length) {
+    return `<div class="empty-inline">${escapeHtml(t("no_port_forwards"))}</div>`;
+  }
+  const rows = items.map(
+    (item) => `<tr>
+      <td><span class="pill">${escapeHtml(item.socket_type_label || t("unknown"))}</span></td>
+      <td><span class="mono">${escapeHtml(item.bind_addr || "—")}</span></td>
+      <td><span class="mono">${escapeHtml(item.dst_addr || "—")}</span></td>
+    </tr>`,
+  );
+  return renderTable(
+    [t("protocol"), t("bind_address"), t("destination_address")],
+    rows,
+  );
+}
+
+function renderTcpProxy(entry, t) {
+  const items = asArray(entry.tcp_proxy_entries);
+  if (!items.length) {
+    return `<div class="empty-inline">${escapeHtml(t("no_tcp_proxy"))}</div>`;
+  }
+  const rows = items.map(
+    (item) => `<tr>
+      <td>
+        <span class="table-title">${escapeHtml(item.transport_label || item.transport || t("unknown"))}</span>
+        <span class="table-sub">${escapeHtml(item.transport || "—")}</span>
+      </td>
+      <td><span class="mono">${escapeHtml(item.src || "—")}</span></td>
+      <td><span class="mono">${escapeHtml(item.dst || "—")}</span></td>
+      <td><span class="pill">${escapeHtml(item.state_label || t("unknown"))}</span></td>
+      <td>${escapeHtml(formatTimestamp(item.start_time))}</td>
+    </tr>`,
+  );
+  return renderTable(
+    [
+      t("transport"),
+      t("source_address"),
+      t("destination_address"),
+      t("state"),
+      t("started_at"),
+    ],
+    rows,
+  );
+}
+
+function renderAcl(entry, t) {
+  const acl = entry.acl || {};
+  const stats = acl.stats;
+  const whitelist = acl.whitelist;
+  let whitelistHtml;
+  if (whitelist) {
+    const tcp = asArray(whitelist.tcp_ports);
+    const udp = asArray(whitelist.udp_ports);
+    whitelistHtml = `<dl class="details-list compact">
+      ${kv(t("tcp_ports"), escapeHtml(tcp.length ? tcp.join(", ") : "—"))}
+      ${kv(t("udp_ports"), escapeHtml(udp.length ? udp.join(", ") : "—"))}
+    </dl>`;
+  } else {
+    whitelistHtml = `<div class="empty-inline">${escapeHtml(t("no_acl_whitelist"))}</div>`;
+  }
+
+  let statsHtml;
+  if (!stats) {
+    statsHtml = `<div class="empty-inline">${escapeHtml(t("no_acl_stats"))}</div>`;
+  } else {
+    const globalItems = asArray(stats.global);
+    const globalHtml = globalItems.length
+      ? `<div class="chip-list">${globalItems
+          .map(
+            (item) =>
+              `<span class="chip">${escapeHtml(item.key)}: ${escapeHtml(formatNumber(item.value))}</span>`,
+          )
+          .join("")}</div>`
+      : `<div class="empty-inline">${escapeHtml(t("no_acl_stats"))}</div>`;
+
+    const rules = asArray(stats.rules);
+    const ruleRows = rules.map((rule) => {
+      const extra = [
+        rule.description,
+        `${t("priority")} ${formatNumber(rule.priority)}`,
+        rule.stateful ? t("stateful") : null,
+        !rule.enabled ? `${t("enabled")}: ${t("no")}` : null,
+        rule.rate_limit ? `rate ${rule.rate_limit}` : null,
+        rule.burst_limit ? `burst ${rule.burst_limit}` : null,
+        asArray(rule.source_ports).length
+          ? `${t("ports")}: ${rule.source_ports.join(", ")}`
+          : null,
+        asArray(rule.source_groups).length
+          ? `src groups: ${rule.source_groups.join(", ")}`
+          : null,
+        asArray(rule.destination_groups).length
+          ? `dst groups: ${rule.destination_groups.join(", ")}`
+          : null,
+      ]
+        .filter(hasValue)
+        .join(" · ");
+      const actionKey =
+        rule.action_label === "allow"
+          ? "status-connected"
+          : rule.action_label === "drop"
+            ? "status-disconnected"
+            : "";
+      return `<tr>
+        <td><span class="table-title">${escapeHtml(rule.name || "—")}</span>${extra ? `<span class="table-sub">${escapeHtml(extra)}</span>` : ""}</td>
+        <td><span class="pill ${actionKey}">${escapeHtml(rule.action_label || t("unknown"))}</span></td>
+        <td>${escapeHtml(rule.protocol_label || t("unknown"))}</td>
+        <td>${escapeHtml(listValue(rule.ports))}</td>
+        <td>${escapeHtml(listValue(rule.source_ips))}</td>
+        <td>${escapeHtml(listValue(rule.destination_ips))}</td>
+        <td>${escapeHtml(formatNumber(rule.packet_count))}</td>
+        <td>${escapeHtml(formatBytes(rule.byte_count))}</td>
+      </tr>`;
+    });
+    const rulesHtml = ruleRows.length
+      ? renderTable(
+          [
+            t("rule"),
+            t("action"),
+            t("protocol"),
+            t("ports"),
+            t("source_ips"),
+            t("destination_ips"),
+            t("packet_count"),
+            t("byte_count"),
+          ],
+          ruleRows,
+        )
+      : `<div class="empty-inline">${escapeHtml(t("no_acl_rules"))}</div>`;
+
+    const connTrack = asArray(stats.conn_track);
+    const connRows = connTrack.map(
+      (item) => `<tr>
+        <td><span class="mono">${escapeHtml(item.src_addr || "—")}</span></td>
+        <td><span class="mono">${escapeHtml(item.dst_addr || "—")}</span></td>
+        <td>${escapeHtml(item.protocol_label || t("unknown"))}</td>
+        <td><span class="pill">${escapeHtml(item.state_label || t("unknown"))}</span></td>
+        <td>${escapeHtml(formatNumber(item.packet_count))}</td>
+        <td>${escapeHtml(formatBytes(item.byte_count))}</td>
+        <td>${escapeHtml(formatTimestamp(item.created_at))}</td>
+        <td>${escapeHtml(formatTimestamp(item.last_seen))}</td>
+      </tr>`,
+    );
+    const connHtml = connRows.length
+      ? renderTable(
+          [
+            t("source_address"),
+            t("destination_address"),
+            t("protocol"),
+            t("state"),
+            t("packet_count"),
+            t("byte_count"),
+            t("created_at"),
+            t("last_seen"),
+          ],
+          connRows,
+        )
+      : `<div class="empty-inline">${escapeHtml(t("no_acl_conn_track"))}</div>`;
+
+    statsHtml = `<h4 class="subhead">${escapeHtml(t("acl_global"))}</h4>
+      ${globalHtml}
+      <h4 class="subhead">${escapeHtml(t("acl_rules"))} <span class="count-badge">${rules.length}</span></h4>
+      ${rulesHtml}
+      <h4 class="subhead">${escapeHtml(t("acl_conn_track"))} <span class="count-badge">${connTrack.length}</span></h4>
+      ${connHtml}`;
+  }
+
+  return `<h4 class="subhead">${escapeHtml(t("acl_whitelist"))}</h4>
+    ${whitelistHtml}
+    ${statsHtml}`;
+}
+
+function renderServices(entry, t) {
+  return `<div class="services-grid">
+    <section class="card service-card">
+      <div class="section-head">
+        <div>
+          <h2>${escapeHtml(t("public_ipv6"))}</h2>
+          <div class="section-sub">${escapeHtml(t("public_ipv6_subtitle"))}</div>
+        </div>
+      </div>
+      ${renderPublicIpv6(entry, t)}
+    </section>
+    <section class="card service-card">
+      <div class="section-head"><h2>${escapeHtml(t("foreign_networks"))}</h2></div>
+      ${renderForeignNetworks(entry, t)}
+    </section>
+    <section class="card service-card">
+      <div class="section-head"><h2>${escapeHtml(t("vpn_portal"))}</h2></div>
+      ${renderVpnPortal(entry, t)}
+    </section>
+    <section class="card service-card">
+      <div class="section-head"><h2>${escapeHtml(t("mapped_listeners"))}</h2></div>
+      ${renderChips(asArray(entry.mapped_listeners), t("no_mapped_listeners"), t)}
+    </section>
+    <section class="card service-card">
+      <div class="section-head"><h2>${escapeHtml(t("port_forwards"))}</h2></div>
+      ${renderPortForwards(entry, t)}
+    </section>
+    <section class="card service-card">
+      <div class="section-head"><h2>${escapeHtml(t("tcp_proxy"))}</h2></div>
+      ${renderTcpProxy(entry, t)}
+    </section>
+    <section class="card service-card acl-card">
+      <div class="section-head"><h2>${escapeHtml(t("acl"))}</h2></div>
+      ${renderAcl(entry, t)}
+    </section>
   </div>`;
 }
 
@@ -975,17 +2025,33 @@ class EasyTierTopologyPanel extends HTMLElement {
     const relayedCount = peers.length - directCount;
     const connectedConnectors = connectors.filter((connector) => connector.connected).length;
     const average = averageLatency(peers);
+    const totalRx = metricTotal(entry, "traffic_bytes_rx");
+    const totalTx = metricTotal(entry, "traffic_bytes_tx");
     const summary = [
-      [t("peers"), String(peers.length)],
-      [t("direct"), String(directCount)],
-      [t("relayed"), String(relayedCount)],
-      [t("avg_latency"), average === null ? "—" : formatLatency(average)],
-      [t("connectors"), `${connectedConnectors}/${connectors.length}`],
+      { label: t("peers"), value: String(peers.length) },
+      { label: t("direct"), value: String(directCount) },
+      { label: t("relayed"), value: String(relayedCount) },
+      {
+        label: t("avg_latency"),
+        value: average === null ? "—" : formatLatency(average),
+      },
+      { label: t("connectors"), value: `${connectedConnectors}/${connectors.length}` },
+      {
+        label: t("total_rx"),
+        value: totalRx.present ? formatBytes(totalRx.value) : "—",
+        sub: totalRx.rate === null ? "" : formatByteRate(totalRx.rate),
+      },
+      {
+        label: t("total_tx"),
+        value: totalTx.present ? formatBytes(totalTx.value) : "—",
+        sub: totalTx.rate === null ? "" : formatByteRate(totalTx.rate),
+      },
     ]
       .map(
-        ([label, value]) => `<div class="summary-item card">
+        ({ label, value, sub }) => `<div class="summary-item card">
           <div class="summary-label">${escapeHtml(label)}</div>
           <div class="summary-value">${escapeHtml(value)}</div>
+          ${sub ? `<div class="summary-sub">${escapeHtml(sub)}</div>` : ""}
         </div>`,
       )
       .join("");
@@ -1017,6 +2083,7 @@ class EasyTierTopologyPanel extends HTMLElement {
             ${renderDetails(entry, selection, t, language)}
           </aside>
         </div>
+        ${renderTraffic(entry, t)}
         <div class="tables-grid">
           <section class="card table-card">
             <div class="section-head"><h2>${escapeHtml(t("route_table"))}</h2></div>
@@ -1026,7 +2093,8 @@ class EasyTierTopologyPanel extends HTMLElement {
             <div class="section-head"><h2>${escapeHtml(t("connector_list"))}</h2></div>
             ${renderConnectorTable(entry, t)}
           </section>
-        </div>`;
+        </div>
+        ${renderServices(entry, t)}`;
 
     this._root.innerHTML = `<div class="page">
       ${this._header(t, entries, entry)}
@@ -1167,6 +2235,78 @@ button:disabled { opacity: .65; cursor: wait; }
   margin-bottom: 5px;
 }
 .summary-value { font-size: 23px; font-weight: 650; line-height: 1.1; }
+.summary-sub { margin-top: 4px; color: var(--secondary-text-color, #6b7280); font-size: 11px; }
+.traffic-card { margin-top: 16px; }
+.traffic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.traffic-item {
+  border: 1px solid var(--divider-color, rgba(127, 127, 127, .16));
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--primary-color, #03a9f4) 3%, var(--card-background-color, #fff));
+}
+.traffic-label {
+  color: var(--secondary-text-color, #6b7280);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  margin-bottom: 4px;
+}
+.traffic-value { font-size: 17px; font-weight: 650; line-height: 1.15; }
+.traffic-rate { color: var(--secondary-text-color, #6b7280); font-size: 11px; margin-top: 3px; }
+.subhead {
+  margin: 14px 0 8px;
+  color: var(--secondary-text-color, #6b7280);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, var(--card-background-color, #fff));
+  border: 1px solid var(--divider-color, rgba(127, 127, 127, .18));
+  overflow-wrap: anywhere;
+}
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.disclosure { margin-top: 14px; border-top: 1px solid var(--divider-color, rgba(127, 127, 127, .18)); padding-top: 10px; }
+.disclosure summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--secondary-text-color, #4b5563);
+}
+.disclosure[open] summary { margin-bottom: 10px; }
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+.service-card { min-width: 0; }
+.service-card .table-wrap td .mono { white-space: nowrap; }
+.acl-card { grid-column: 1 / -1; }
+.foreign-item { margin-bottom: 10px; }
+.foreign-network-row { padding: 6px 0; border-bottom: 1px dashed var(--divider-color, rgba(127, 127, 127, .14)); }
+.foreign-network-row:last-child { border-bottom: none; }
+.stack { display: grid; gap: 2px; }
+.details-list.compact .kv { padding: 5px 0; }
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 2.15fr) minmax(290px, 1fr);
@@ -1183,6 +2323,7 @@ button:disabled { opacity: .65; cursor: wait; }
 @media (max-width: 980px) {
   .layout, .tables-grid { grid-template-columns: 1fr; }
   .page { padding: 14px; }
+  .services-grid { grid-template-columns: 1fr; }
 }
 .section-head {
   display: flex;

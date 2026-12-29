@@ -66,3 +66,46 @@ CONFIG_SOURCES: dict[int, str] = {
 # common.ConfigFilePermission bit flags
 CONFIG_PERMISSION_READ_ONLY = 1 << 0
 CONFIG_PERMISSION_NO_DELETE = 1 << 1
+
+# acl.Protocol / acl.Action / acl.ConnState (acl.proto)
+ACL_PROTOCOLS: dict[int, str] = {
+    0: "unspecified",
+    1: "tcp",
+    2: "udp",
+    3: "icmp",
+    4: "icmpv6",
+    5: "any",
+}
+ACL_ACTIONS: dict[int, str] = {
+    0: "noop",
+    1: "allow",
+    2: "drop",
+}
+ACL_CONN_STATES: dict[int, str] = {
+    0: "new",
+    1: "established",
+    2: "related",
+    3: "invalid",
+}
+
+# api.instance.TcpProxyEntryState / TcpProxyEntryTransportType
+TCP_PROXY_STATES: dict[int, str] = {
+    0: "unknown",
+    1: "syn_received",
+    2: "connecting_dst",
+    3: "connected",
+    4: "closed",
+    5: "closing_src",
+    6: "closing_dst",
+}
+TCP_PROXY_TRANSPORTS: dict[int, str] = {
+    0: "tcp",
+    1: "kcp",
+    2: "quic",
+}
+
+# common.SocketType
+SOCKET_TYPES: dict[int, str] = {
+    0: "tcp",
+    1: "udp",
+}

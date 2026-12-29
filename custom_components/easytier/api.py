@@ -32,14 +32,31 @@ compressed payloads are treated as unsupported.
 RpcRequest  { 2 request_bytes, 3 timeout_ms }
 RpcResponse { 1 response_bytes, 2 error, 3 runtime_us }
 
-Read-only service methods used::
+Read-only service methods used (EasyTier v2.6.4 proto definitions)::
 
     WebClientService/5      ListNetworkInstance      -> repeated UUID inst_ids
     WebClientService/8      ListNetworkInstanceMeta  -> NetworkMeta
     PeerManageRpc/7         ShowNodeInfo             -> NodeInfo
     PeerManageRpc/1         ListPeer                 -> repeated PeerInfo
+    PeerManageRpc/2         ListPublicIpv6Info       -> PublicIpv6Info
     PeerManageRpc/3         ListRoute                -> repeated Route
+    PeerManageRpc/5         ListForeignNetwork       -> foreign networks (local)
+    PeerManageRpc/6         ListGlobalForeignNetwork -> foreign networks (global)
+    PeerManageRpc/8         GetForeignNetworkSummary -> foreign network summary
     ConnectorManageRpc/1    ListConnector            -> repeated Connector
+    MappedListenerManageRpc/1 ListMappedListener     -> repeated Url
+    VpnPortalRpc/1          GetVpnPortalInfo         -> VpnPortalInfo (client
+                                                       config is never stored)
+    TcpProxyRpc/1           ListTcpProxyEntry        -> repeated TcpProxyEntry
+                                                       (one per client domain)
+    AclManageRpc/1          GetAclStats               -> AclStats
+    AclManageRpc/2          GetWhitelist              -> AclWhitelist
+    PortForwardManageRpc/1  ListPortForward           -> repeated PortForwardInfo
+    StatsRpc/1              GetStats                  -> repeated MetricSnapshot
+
+Sensitive data is intentionally never parsed or stored: NodeInfo.config,
+network secrets, VPN client configs / keys, connection noise public keys,
+foreign-network secret digests and trusted public keys.
 """
 
 from __future__ import annotations
@@ -48,9 +65,9 @@ import asyncio
 import ipaddress
 import struct
 import tomllib
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import AsyncIterator
 
 _HEADER = struct.Struct("<IIBBBBI")
 _PACKET_TYPE_REQUEST = 8
@@ -61,6 +78,8 @@ _MAX_FRAME = 16 * 1024 * 1024
 _MAX_RPC_PIECES = 32 * 1024
 _COMPRESSION_ALGO_INVALID = 0
 _COMPRESSION_ALGO_NONE = 1
+# TcpProxyRpc is registered once per transport/client domain.
+TCP_PROXY_DOMAINS = ("tcp", "kcp_src", "kcp_dst", "quic_src", "quic_dst")
 
 
 class EasyTierError(Exception):
@@ -240,6 +259,11 @@ class NodeInfo:
     ip_list_public_ipv6: str | None = None
     public_ipv6_addr: str | None = None
     ipv6_public_addr_prefix: str | None = None
+    ip_list_public_ipv4: str | None = None
+    ip_list_listeners: tuple[str, ...] = ()
+    stun_last_update_time: int = 0
+    stun_min_port: int = 0
+    stun_max_port: int = 0
 
 
 @dataclass(frozen=True)
@@ -264,6 +288,9 @@ class PeerConnection:
     is_closed: bool
     secure_auth_level: int | None
     peer_identity_type: int | None
+    network_name: str = ""
+    rx_rate_bytes_per_second: float | None = None
+    tx_rate_bytes_per_second: float | None = None
 
 
 @dataclass(frozen=True)
@@ -317,6 +344,9 @@ class RouteInfo:
     path_latency_ms_latency_first: int | None = None
     public_ipv6: str | None = None
     ipv6_public_addr_prefix: str | None = None
+    stun_last_update_time: int = 0
+    stun_min_port: int = 0
+    stun_max_port: int = 0
 
 
 @dataclass(frozen=True)
@@ -336,6 +366,161 @@ class ConnectorInfo:
 
     url: str
     status: int
+
+
+@dataclass(frozen=True)
+class PublicIpv6Lease:
+    """One public IPv6 lease from ListPublicIpv6Info."""
+
+    peer_id: int
+    inst_id: str
+    leased_addr: str | None
+    valid_until_unix_seconds: int
+    reused: bool
+
+
+@dataclass(frozen=True)
+class PublicIpv6Info:
+    """Public IPv6 provider info from ListPublicIpv6Info."""
+
+    provider_prefix: str | None
+    leases: tuple[PublicIpv6Lease, ...] = ()
+
+
+@dataclass(frozen=True)
+class ForeignNetworkEntry:
+    """Local foreign-network entry.
+
+    ``network_secret_digest`` and ``trusted_keys`` are intentionally not stored.
+    """
+
+    network_name: str
+    my_peer_id: int
+    peers: tuple[PeerInfo, ...] = ()
+
+
+@dataclass(frozen=True)
+class ForeignNetworkInfo:
+    """One foreign network advertised by a peer."""
+
+    network_name: str
+    peer_ids: tuple[int, ...]
+    last_updated: str
+    version: int
+
+
+@dataclass(frozen=True)
+class GlobalForeignNetworkInfo:
+    """Global foreign networks advertised by one peer."""
+
+    peer_id: int
+    networks: tuple[ForeignNetworkInfo, ...] = ()
+
+
+@dataclass(frozen=True)
+class ForeignNetworkSummaryEntry:
+    """Foreign network summary for one peer."""
+
+    peer_id: int
+    network_count: int
+    peer_count: int
+
+
+@dataclass(frozen=True)
+class VpnPortalInfo:
+    """VPN portal metadata.
+
+    The raw client config returned by EasyTier contains private keys and is
+    intentionally never stored.
+    """
+
+    vpn_type: str
+    connected_clients: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class TcpProxyEntry:
+    """One active TCP proxy connection."""
+
+    transport: str
+    transport_type: int
+    src: str
+    dst: str
+    start_time: int
+    state: int
+
+
+@dataclass(frozen=True)
+class AclRuleStats:
+    """One ACL rule with its traffic counters."""
+
+    name: str
+    description: str
+    priority: int
+    enabled: bool
+    protocol: int
+    ports: tuple[str, ...]
+    source_ips: tuple[str, ...]
+    destination_ips: tuple[str, ...]
+    source_ports: tuple[str, ...]
+    action: int
+    rate_limit: int
+    burst_limit: int
+    stateful: bool
+    source_groups: tuple[str, ...]
+    destination_groups: tuple[str, ...]
+    packet_count: int
+    byte_count: int
+
+
+@dataclass(frozen=True)
+class AclConnTrackEntry:
+    """One ACL connection-tracking entry."""
+
+    src_addr: str
+    dst_addr: str
+    protocol: int
+    state: int
+    created_at: int
+    last_seen: int
+    packet_count: int
+    byte_count: int
+
+
+@dataclass(frozen=True)
+class AclStats:
+    """ACL statistics from GetAclStats."""
+
+    rules: tuple[AclRuleStats, ...] = ()
+    conn_track: tuple[AclConnTrackEntry, ...] = ()
+    global_stats: tuple[tuple[str, int], ...] = ()
+
+
+@dataclass(frozen=True)
+class AclWhitelist:
+    """ACL whitelist ports from GetWhitelist."""
+
+    tcp_ports: tuple[str, ...] = ()
+    udp_ports: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class PortForwardInfo:
+    """Port forward entry from ListPortForward."""
+
+    bind_addr: str
+    dst_addr: str
+    socket_type: int
+
+
+@dataclass(frozen=True)
+class MetricSnapshot:
+    """One stats metric from GetStats."""
+
+    name: str
+    value: int
+    labels: tuple[tuple[str, str], ...] = ()
+    rate_per_second: float | None = None
 
 
 # common.PeerFeatureFlag field numbers (common.proto)
@@ -378,15 +563,21 @@ def _parse_tunnel(raw) -> tuple[str, str, str, str]:
     )
 
 
-def _parse_stun(raw) -> tuple[int, int, tuple[str, ...]]:
-    """Parse common.StunInfo -> (udp_nat, tcp_nat, public_ips)."""
+def _parse_stun(raw) -> tuple[int, int, tuple[str, ...], int, int, int]:
+    """Parse common.StunInfo.
+
+    Returns (udp_nat, tcp_nat, public_ips, last_update_time, min_port, max_port).
+    """
     if not isinstance(raw, bytes):
-        return 0, 0, ()
+        return 0, 0, (), 0, 0, 0
     fields = _parse_fields(raw)
     return (
         _as_int(_first(fields, 1), 0),
         _as_int(_first(fields, 2), 0),
         tuple(_as_str(value) for value in _all(fields, 4)),
+        _as_int(_first(fields, 3), 0),
+        _as_int(_first(fields, 5), 0),
+        _as_int(_first(fields, 6), 0),
     )
 
 
@@ -449,11 +640,16 @@ def _parse_ipv6_inet(raw) -> str | None:
 
 def _parse_ip_list(
     raw,
-) -> tuple[tuple[str, ...], tuple[str, ...], str | None]:
-    """Parse peer_rpc.GetIpListResponse -> (interface IPv4s, IPv6s, public IPv6)."""
+) -> tuple[str | None, tuple[str, ...], tuple[str, ...], str | None, tuple[str, ...]]:
+    """Parse peer_rpc.GetIpListResponse.
+
+    Returns (public IPv4, interface IPv4s, interface IPv6s, public IPv6,
+    listeners).
+    """
     if not isinstance(raw, bytes):
-        return (), (), None
+        return None, (), (), None, ()
     fields = _parse_fields(raw)
+    public_ipv4 = _parse_ipv4_addr(_first(fields, 1))
     interface_ipv4s = tuple(
         addr for value in _all(fields, 2) if (addr := _parse_ipv4_addr(value))
     )
@@ -461,16 +657,83 @@ def _parse_ip_list(
         addr for value in _all(fields, 4) if (addr := _parse_ipv6_addr(value))
     )
     public_ipv6 = _parse_ipv6_addr(_first(fields, 3))
-    return interface_ipv4s, interface_ipv6s, public_ipv6
+    listeners = tuple(url for value in _all(fields, 5) if (url := _parse_url(value)))
+    return public_ipv4, interface_ipv4s, interface_ipv6s, public_ipv6, listeners
+
+
+def _parse_socket_addr(raw) -> str:
+    """Parse common.SocketAddr -> "ip:port" / "[ipv6]:port".
+
+    Wildcard addresses (0.0.0.0 and ::) are preserved for bind/listen entries.
+    """
+    if not isinstance(raw, bytes):
+        return ""
+    fields = _parse_fields(raw)
+    port = _as_int(_first(fields, 3), 0)
+    raw_ipv4 = _first(fields, 1)
+    if isinstance(raw_ipv4, bytes):
+        ipv4_fields = _parse_fields(raw_ipv4)
+        ipv4 = str(ipaddress.IPv4Address(_as_int(_first(ipv4_fields, 1), 0)))
+        return f"{ipv4}:{port}" if port else ipv4
+    raw_ipv6 = _first(fields, 2)
+    if isinstance(raw_ipv6, bytes):
+        ipv6_fields = _parse_fields(raw_ipv6)
+        parts = [_as_int(_first(ipv6_fields, index), 0) for index in (1, 2, 3, 4)]
+        value = (parts[0] << 96) | (parts[1] << 64) | (parts[2] << 32) | parts[3]
+        ipv6 = str(ipaddress.IPv6Address(value))
+        return f"[{ipv6}]:{port}" if port else ipv6
+    return f":{port}" if port else ""
+
+
+def _parse_packed_varints(data: bytes) -> list[int]:
+    values: list[int] = []
+    pos = 0
+    length = len(data)
+    while pos < length:
+        value = 0
+        shift = 0
+        while True:
+            if pos >= length:
+                raise EasyTierProtocolError("truncated packed varint")
+            byte = data[pos]
+            pos += 1
+            value |= (byte & 0x7F) << shift
+            shift += 7
+            if not byte & 0x80:
+                break
+        values.append(value)
+    return values
+
+
+def _parse_uint_list(fields: list[tuple[int, int | bytes]], number: int) -> list[int]:
+    """Decode repeated uint32 fields that may use packed encoding."""
+    values: list[int] = []
+    for raw in _all(fields, number):
+        if isinstance(raw, int):
+            values.append(raw)
+        elif isinstance(raw, bytes):
+            values.extend(_parse_packed_varints(raw))
+    return values
 
 
 def parse_node_info(raw: bytes) -> NodeInfo:
     fields = _parse_fields(raw)
 
-    nat_udp, nat_tcp, public_ips = _parse_stun(_first(fields, 5))
-    interface_ipv4s, interface_ipv6s, ip_list_public_ipv6 = _parse_ip_list(
-        _first(fields, 11)
-    )
+    (
+        nat_udp,
+        nat_tcp,
+        public_ips,
+        stun_last_update_time,
+        stun_min_port,
+        stun_max_port,
+    ) = _parse_stun(_first(fields, 5))
+    (
+        ip_list_public_ipv4,
+        interface_ipv4s,
+        interface_ipv6s,
+        ip_list_public_ipv6,
+        ip_list_listeners,
+    ) = _parse_ip_list(_first(fields, 11))
 
     config = _as_str(_first(fields, 8))
     network_name = ""
@@ -499,6 +762,11 @@ def parse_node_info(raw: bytes) -> NodeInfo:
         ip_list_public_ipv6=ip_list_public_ipv6,
         public_ipv6_addr=_parse_ipv6_inet(_first(fields, 12)),
         ipv6_public_addr_prefix=_parse_ipv6_inet(_first(fields, 13)),
+        ip_list_public_ipv4=ip_list_public_ipv4,
+        ip_list_listeners=ip_list_listeners,
+        stun_last_update_time=stun_last_update_time,
+        stun_min_port=stun_min_port,
+        stun_max_port=stun_max_port,
     )
 
 
@@ -554,6 +822,7 @@ def _parse_peer_connection(raw: bytes) -> PeerConnection:
         is_closed=bool(_as_int(_first(fields, 10), 0)),
         secure_auth_level=auth_raw if isinstance(auth_raw, int) else None,
         peer_identity_type=identity_raw if isinstance(identity_raw, int) else None,
+        network_name=_as_str(_first(fields, 9)),
     )
 
 
@@ -622,7 +891,14 @@ def parse_peer_info(raw: bytes) -> PeerInfo:
 
 def parse_route_info(raw: bytes) -> RouteInfo:
     fields = _parse_fields(raw)
-    nat_udp, nat_tcp, public_ips = _parse_stun(_first(fields, 7))
+    (
+        nat_udp,
+        nat_tcp,
+        public_ips,
+        stun_last_update_time,
+        stun_min_port,
+        stun_max_port,
+    ) = _parse_stun(_first(fields, 7))
     return RouteInfo(
         peer_id=_as_int(_first(fields, 1)),
         hostname=_as_str(_first(fields, 6)),
@@ -643,6 +919,256 @@ def parse_route_info(raw: bytes) -> RouteInfo:
         path_latency_ms_latency_first=_optional_int(fields, 14),
         public_ipv6=_parse_ipv6_inet(_first(fields, 16)),
         ipv6_public_addr_prefix=_parse_ipv6_inet(_first(fields, 17)),
+        stun_last_update_time=stun_last_update_time,
+        stun_min_port=stun_min_port,
+        stun_max_port=stun_max_port,
+    )
+
+
+def parse_public_ipv6_info(raw: bytes) -> PublicIpv6Info:
+    fields = _parse_fields(raw)
+    leases = []
+    for value in _all(fields, 2):
+        if not isinstance(value, bytes):
+            continue
+        lease_fields = _parse_fields(value)
+        leases.append(
+            PublicIpv6Lease(
+                peer_id=_as_int(_first(lease_fields, 1)),
+                inst_id=_as_str(_first(lease_fields, 2)),
+                leased_addr=_parse_ipv6_inet(_first(lease_fields, 3)),
+                valid_until_unix_seconds=_as_int(_first(lease_fields, 4)),
+                reused=bool(_as_int(_first(lease_fields, 5), 0)),
+            )
+        )
+    return PublicIpv6Info(
+        provider_prefix=_parse_ipv6_inet(_first(fields, 1)),
+        leases=tuple(leases),
+    )
+
+
+def parse_foreign_networks(raw: bytes) -> tuple[ForeignNetworkEntry, ...]:
+    """Parse ListForeignNetworkResponse without storing secret digests/keys."""
+    entries: list[ForeignNetworkEntry] = []
+    for map_entry in _all(_parse_fields(raw), 1):
+        if not isinstance(map_entry, bytes):
+            continue
+        map_fields = _parse_fields(map_entry)
+        network_name = _as_str(_first(map_fields, 1))
+        value = _first(map_fields, 2)
+        if not isinstance(value, bytes):
+            continue
+        value_fields = _parse_fields(value)
+        peers = tuple(
+            parse_peer_info(peer)
+            for peer in _all(value_fields, 1)
+            if isinstance(peer, bytes)
+        )
+        entries.append(
+            ForeignNetworkEntry(
+                network_name=network_name,
+                my_peer_id=_as_int(_first(value_fields, 3)),
+                peers=peers,
+            )
+        )
+    return tuple(entries)
+
+
+def parse_global_foreign_networks(raw: bytes) -> tuple[GlobalForeignNetworkInfo, ...]:
+    entries: list[GlobalForeignNetworkInfo] = []
+    for map_entry in _all(_parse_fields(raw), 1):
+        if not isinstance(map_entry, bytes):
+            continue
+        map_fields = _parse_fields(map_entry)
+        peer_id = _as_int(_first(map_fields, 1))
+        value = _first(map_fields, 2)
+        networks: list[ForeignNetworkInfo] = []
+        if isinstance(value, bytes):
+            for item in _all(_parse_fields(value), 1):
+                if not isinstance(item, bytes):
+                    continue
+                item_fields = _parse_fields(item)
+                networks.append(
+                    ForeignNetworkInfo(
+                        network_name=_as_str(_first(item_fields, 1)),
+                        peer_ids=tuple(_parse_uint_list(item_fields, 2)),
+                        last_updated=_as_str(_first(item_fields, 3)),
+                        version=_as_int(_first(item_fields, 4)),
+                    )
+                )
+        entries.append(
+            GlobalForeignNetworkInfo(peer_id=peer_id, networks=tuple(networks))
+        )
+    return tuple(entries)
+
+
+def parse_foreign_network_summary(raw: bytes) -> tuple[ForeignNetworkSummaryEntry, ...]:
+    fields = _parse_fields(raw)
+    summary_raw = _first(fields, 1)
+    if not isinstance(summary_raw, bytes):
+        return ()
+    entries: list[ForeignNetworkSummaryEntry] = []
+    for map_entry in _all(_parse_fields(summary_raw), 1):
+        if not isinstance(map_entry, bytes):
+            continue
+        map_fields = _parse_fields(map_entry)
+        peer_id = _as_int(_first(map_fields, 1))
+        value = _first(map_fields, 2)
+        if isinstance(value, bytes):
+            info_fields = _parse_fields(value)
+            entries.append(
+                ForeignNetworkSummaryEntry(
+                    peer_id=_as_int(_first(info_fields, 1), peer_id),
+                    network_count=_as_int(_first(info_fields, 2)),
+                    peer_count=_as_int(_first(info_fields, 3)),
+                )
+            )
+        else:
+            entries.append(
+                ForeignNetworkSummaryEntry(
+                    peer_id=peer_id, network_count=0, peer_count=0
+                )
+            )
+    return tuple(entries)
+
+
+def parse_vpn_portal_info(raw: bytes) -> VpnPortalInfo | None:
+    """Parse GetVpnPortalInfoResponse, deliberately dropping client_config."""
+    fields = _parse_fields(raw)
+    info_raw = _first(fields, 1)
+    if not isinstance(info_raw, bytes):
+        return None
+    info_fields = _parse_fields(info_raw)
+    return VpnPortalInfo(
+        vpn_type=_as_str(_first(info_fields, 1)),
+        connected_clients=tuple(_as_str(value) for value in _all(info_fields, 3)),
+    )
+
+
+def parse_tcp_proxy_entry(raw: bytes, transport: str) -> TcpProxyEntry:
+    fields = _parse_fields(raw)
+    return TcpProxyEntry(
+        transport=transport,
+        transport_type=_as_int(_first(fields, 5), 0),
+        src=_parse_socket_addr(_first(fields, 1)),
+        dst=_parse_socket_addr(_first(fields, 2)),
+        start_time=_as_int(_first(fields, 3)),
+        state=_as_int(_first(fields, 4), 0),
+    )
+
+
+def _parse_acl_rule_stats(raw: bytes) -> AclRuleStats:
+    fields = _parse_fields(raw)
+    rule_raw = _first(fields, 1)
+    rule_fields = _parse_fields(rule_raw) if isinstance(rule_raw, bytes) else []
+    stat_raw = _first(fields, 2)
+    stat_fields = _parse_fields(stat_raw) if isinstance(stat_raw, bytes) else []
+    return AclRuleStats(
+        name=_as_str(_first(rule_fields, 1)),
+        description=_as_str(_first(rule_fields, 2)),
+        priority=_as_int(_first(rule_fields, 3), 0),
+        enabled=bool(_as_int(_first(rule_fields, 4), 0)),
+        protocol=_as_int(_first(rule_fields, 5), 0),
+        ports=tuple(_as_str(value) for value in _all(rule_fields, 6)),
+        source_ips=tuple(_as_str(value) for value in _all(rule_fields, 7)),
+        destination_ips=tuple(_as_str(value) for value in _all(rule_fields, 8)),
+        source_ports=tuple(_as_str(value) for value in _all(rule_fields, 9)),
+        action=_as_int(_first(rule_fields, 10), 0),
+        rate_limit=_as_int(_first(rule_fields, 11), 0),
+        burst_limit=_as_int(_first(rule_fields, 12), 0),
+        stateful=bool(_as_int(_first(rule_fields, 13), 0)),
+        source_groups=tuple(_as_str(value) for value in _all(rule_fields, 14)),
+        destination_groups=tuple(_as_str(value) for value in _all(rule_fields, 15)),
+        packet_count=_as_int(_first(stat_fields, 1), 0),
+        byte_count=_as_int(_first(stat_fields, 2), 0),
+    )
+
+
+def _parse_acl_conn_track(raw: bytes) -> AclConnTrackEntry:
+    fields = _parse_fields(raw)
+    return AclConnTrackEntry(
+        src_addr=_parse_socket_addr(_first(fields, 1)),
+        dst_addr=_parse_socket_addr(_first(fields, 2)),
+        protocol=_as_int(_first(fields, 3), 0),
+        state=_as_int(_first(fields, 4), 0),
+        created_at=_as_int(_first(fields, 5), 0),
+        last_seen=_as_int(_first(fields, 6), 0),
+        packet_count=_as_int(_first(fields, 7), 0),
+        byte_count=_as_int(_first(fields, 8), 0),
+    )
+
+
+def parse_acl_stats(raw: bytes) -> AclStats | None:
+    fields = _parse_fields(raw)
+    stats_raw = _first(fields, 1)
+    if not isinstance(stats_raw, bytes):
+        return None
+    stats_fields = _parse_fields(stats_raw)
+    global_stats: list[tuple[str, int]] = []
+    for map_entry in _all(stats_fields, 3):
+        if not isinstance(map_entry, bytes):
+            continue
+        map_fields = _parse_fields(map_entry)
+        global_stats.append(
+            (
+                _as_str(_first(map_fields, 1)),
+                _as_int(_first(map_fields, 2), 0),
+            )
+        )
+    return AclStats(
+        rules=tuple(
+            _parse_acl_rule_stats(value)
+            for value in _all(stats_fields, 1)
+            if isinstance(value, bytes)
+        ),
+        conn_track=tuple(
+            _parse_acl_conn_track(value)
+            for value in _all(stats_fields, 2)
+            if isinstance(value, bytes)
+        ),
+        global_stats=tuple(global_stats),
+    )
+
+
+def parse_acl_whitelist(raw: bytes) -> AclWhitelist:
+    fields = _parse_fields(raw)
+    return AclWhitelist(
+        tcp_ports=tuple(_as_str(value) for value in _all(fields, 1)),
+        udp_ports=tuple(_as_str(value) for value in _all(fields, 2)),
+    )
+
+
+def parse_port_forward(raw: bytes) -> PortForwardInfo:
+    fields = _parse_fields(raw)
+    return PortForwardInfo(
+        bind_addr=_parse_socket_addr(_first(fields, 1)),
+        dst_addr=_parse_socket_addr(_first(fields, 2)),
+        socket_type=_as_int(_first(fields, 3), 0),
+    )
+
+
+def parse_mapped_listener(raw: bytes) -> str:
+    fields = _parse_fields(raw)
+    return _parse_url(_first(fields, 1))
+
+
+def parse_metric_snapshot(raw: bytes) -> MetricSnapshot:
+    fields = _parse_fields(raw)
+    labels: list[tuple[str, str]] = []
+    for map_entry in _all(fields, 3):
+        if not isinstance(map_entry, bytes):
+            continue
+        map_fields = _parse_fields(map_entry)
+        labels.append(
+            (
+                _as_str(_first(map_fields, 1)),
+                _as_str(_first(map_fields, 2)),
+            )
+        )
+    return MetricSnapshot(
+        name=_as_str(_first(fields, 1)),
+        value=_as_int(_first(fields, 2), 0),
+        labels=tuple(sorted(labels)),
     )
 
 
@@ -685,13 +1211,23 @@ class EasyTierSession:
         self._timeout = timeout
         self._transaction_id = 0
 
-    async def _call(self, proto_name: str, method_index: int, request: bytes) -> bytes:
+    async def _call(
+        self,
+        proto_name: str,
+        method_index: int,
+        request: bytes,
+        *,
+        domain: str = "",
+    ) -> bytes:
         self._transaction_id += 1
         transaction_id = self._transaction_id
 
         rpc_request = _bytes(2, request) + _uint(3, _RPC_TIMEOUT_MS)
         descriptor = (
-            _string(2, proto_name) + _string(3, proto_name) + _uint(4, method_index)
+            (_string(1, domain) if domain else b"")
+            + _string(2, proto_name)
+            + _string(3, proto_name)
+            + _uint(4, method_index)
         )
         packet = (
             _uint(1, 1)  # from_peer
@@ -789,7 +1325,7 @@ class EasyTierSession:
                     # for list RPCs that currently have no entries.
                     return b""
                 return response_bytes
-        except asyncio.TimeoutError as err:
+        except TimeoutError as err:
             raise EasyTierConnectionError(
                 f"timeout talking to {proto_name}/{method_index}"
             ) from err
@@ -846,6 +1382,87 @@ class EasyTierSession:
             if isinstance(value, bytes)
         ]
 
+    async def list_public_ipv6_info(self, instance: bytes) -> PublicIpv6Info:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("PeerManageRpc", 2, request)
+        return parse_public_ipv6_info(response)
+
+    async def list_foreign_networks(
+        self, instance: bytes
+    ) -> tuple[ForeignNetworkEntry, ...]:
+        # include_trusted_keys is intentionally omitted so trusted keys are
+        # never requested or parsed.
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("PeerManageRpc", 5, request)
+        return parse_foreign_networks(response)
+
+    async def list_global_foreign_networks(
+        self, instance: bytes
+    ) -> tuple[GlobalForeignNetworkInfo, ...]:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("PeerManageRpc", 6, request)
+        return parse_global_foreign_networks(response)
+
+    async def get_foreign_network_summary(
+        self, instance: bytes
+    ) -> tuple[ForeignNetworkSummaryEntry, ...]:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("PeerManageRpc", 8, request)
+        return parse_foreign_network_summary(response)
+
+    async def list_mapped_listeners(self, instance: bytes) -> list[str]:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("MappedListenerManageRpc", 1, request)
+        return [
+            listener
+            for value in _all(_parse_fields(response), 1)
+            if isinstance(value, bytes) and (listener := parse_mapped_listener(value))
+        ]
+
+    async def get_vpn_portal_info(self, instance: bytes) -> VpnPortalInfo | None:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("VpnPortalRpc", 1, request)
+        return parse_vpn_portal_info(response)
+
+    async def list_tcp_proxy_entries(
+        self, instance: bytes, domain: str
+    ) -> list[TcpProxyEntry]:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("TcpProxyRpc", 1, request, domain=domain)
+        return [
+            parse_tcp_proxy_entry(value, domain)
+            for value in _all(_parse_fields(response), 1)
+            if isinstance(value, bytes)
+        ]
+
+    async def get_acl_stats(self, instance: bytes) -> AclStats | None:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("AclManageRpc", 1, request)
+        return parse_acl_stats(response)
+
+    async def get_acl_whitelist(self, instance: bytes) -> AclWhitelist:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("AclManageRpc", 2, request)
+        return parse_acl_whitelist(response)
+
+    async def list_port_forwards(self, instance: bytes) -> list[PortForwardInfo]:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("PortForwardManageRpc", 1, request)
+        return [
+            parse_port_forward(value)
+            for value in _all(_parse_fields(response), 1)
+            if isinstance(value, bytes)
+        ]
+
+    async def get_stats(self, instance: bytes) -> list[MetricSnapshot]:
+        request = _bytes(1, _bytes(1, instance))
+        response = await self._call("StatsRpc", 1, request)
+        return [
+            parse_metric_snapshot(value)
+            for value in _all(_parse_fields(response), 1)
+            if isinstance(value, bytes)
+        ]
+
 
 class EasyTierClient:
     """Connection factory for an EasyTier node's RPC portal."""
@@ -866,7 +1483,7 @@ class EasyTierClient:
             reader, writer = await asyncio.wait_for(
                 asyncio.open_connection(self.host, self.port), self.timeout
             )
-        except asyncio.TimeoutError as err:
+        except TimeoutError as err:
             raise EasyTierConnectionError(
                 f"timeout connecting to {self.host}:{self.port}"
             ) from err
@@ -880,5 +1497,5 @@ class EasyTierClient:
             writer.close()
             try:
                 await writer.wait_closed()
-            except (OSError, asyncio.TimeoutError):
+            except (TimeoutError, OSError):
                 pass

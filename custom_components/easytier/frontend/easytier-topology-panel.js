@@ -5,6 +5,10 @@ const STRINGS = {
   en: {
     title: "EasyTier Topology",
     subtitle: "Read-only view of peers, routes, traffic, statistics, and network services",
+    tab_topology: "Topology",
+    tab_traffic: "Traffic",
+    tab_routing: "Routing & forwarding",
+    tab_networks: "Networks & ACL",
     auto_refresh: "Auto-refreshes every 30 seconds",
     refresh: "Refresh",
     refreshing: "Refreshing…",
@@ -190,6 +194,10 @@ const STRINGS = {
   zh: {
     title: "EasyTier 拓扑",
     subtitle: "只读查看 peer、路由、流量、统计和网络服务",
+    tab_topology: "拓扑",
+    tab_traffic: "流量",
+    tab_routing: "路由与转发",
+    tab_networks: "网络与 ACL",
     auto_refresh: "每 30 秒自动刷新",
     refresh: "刷新",
     refreshing: "正在刷新…",
@@ -1753,19 +1761,38 @@ function renderAcl(entry, t) {
     ${statsHtml}`;
 }
 
-function renderServices(entry, t) {
-  return `<div class="services-grid">
-    <div class="service-column">
-      <section class="card service-card">
-        <div class="section-head"><h2>${escapeHtml(t("foreign_networks"))}</h2></div>
-        ${renderForeignNetworks(entry, t)}
+function renderRoutingTab(entry, t) {
+  return `<div class="tab-stack">
+    <section class="card table-card">
+      <div class="section-head"><h2>${escapeHtml(t("route_table"))}</h2></div>
+      ${renderRouteTable(entry, t)}
+    </section>
+    <div class="services-row">
+      <section class="card service-card connector-card">
+        <div class="section-head"><h2>${escapeHtml(t("connector_list"))}</h2></div>
+        ${renderConnectorTable(entry, t)}
       </section>
       <section class="card service-card">
-        <div class="section-head"><h2>${escapeHtml(t("vpn_portal"))}</h2></div>
-        ${renderVpnPortal(entry, t)}
+        <div class="section-head"><h2>${escapeHtml(t("mapped_listeners"))}</h2></div>
+        ${renderChips(asArray(entry.mapped_listeners), t("no_mapped_listeners"), t)}
       </section>
     </div>
-    <div class="service-column">
+    <div class="services-row">
+      <section class="card service-card">
+        <div class="section-head"><h2>${escapeHtml(t("port_forwards"))}</h2></div>
+        ${renderPortForwards(entry, t)}
+      </section>
+      <section class="card service-card">
+        <div class="section-head"><h2>${escapeHtml(t("tcp_proxy"))}</h2></div>
+        ${renderTcpProxy(entry, t)}
+      </section>
+    </div>
+  </div>`;
+}
+
+function renderNetworksTab(entry, t) {
+  return `<div class="tab-stack">
+    <div class="services-row">
       <section class="card service-card">
         <div class="section-head">
           <div>
@@ -1776,18 +1803,14 @@ function renderServices(entry, t) {
         ${renderPublicIpv6(entry, t)}
       </section>
       <section class="card service-card">
-        <div class="section-head"><h2>${escapeHtml(t("mapped_listeners"))}</h2></div>
-        ${renderChips(asArray(entry.mapped_listeners), t("no_mapped_listeners"), t)}
-      </section>
-      <section class="card service-card">
-        <div class="section-head"><h2>${escapeHtml(t("port_forwards"))}</h2></div>
-        ${renderPortForwards(entry, t)}
-      </section>
-      <section class="card service-card">
-        <div class="section-head"><h2>${escapeHtml(t("tcp_proxy"))}</h2></div>
-        ${renderTcpProxy(entry, t)}
+        <div class="section-head"><h2>${escapeHtml(t("vpn_portal"))}</h2></div>
+        ${renderVpnPortal(entry, t)}
       </section>
     </div>
+    <section class="card service-card">
+      <div class="section-head"><h2>${escapeHtml(t("foreign_networks"))}</h2></div>
+      ${renderForeignNetworks(entry, t)}
+    </section>
     <section class="card service-card acl-card">
       <div class="section-head"><h2>${escapeHtml(t("acl"))}</h2></div>
       ${renderAcl(entry, t)}
@@ -1806,6 +1829,7 @@ class EasyTierTopologyPanel extends HTMLElement {
     this._selectedEntryId = null;
     this._selectionInitialized = false;
     this._selection = { kind: "local", id: "local" };
+    this._activeTab = "topology";
     this._lastUpdated = null;
     this._timer = null;
     this._connected = false;
@@ -1869,6 +1893,15 @@ class EasyTierTopologyPanel extends HTMLElement {
       const action = event.target.closest?.("[data-action]");
       if (action?.dataset.action === "refresh") {
         this._load();
+        return;
+      }
+      const tab = event.target.closest?.("[data-tab]");
+      if (tab) {
+        const nextTab = tab.dataset.tab;
+        if (nextTab && nextTab !== this._activeTab) {
+          this._activeTab = nextTab;
+          this._render();
+        }
         return;
       }
       const target = event.target.closest?.("[data-select-kind]");
@@ -2057,41 +2090,54 @@ class EasyTierTopologyPanel extends HTMLElement {
       ? ""
       : `<div class="warning-banner">${escapeHtml(t("stale"))}</div>`;
 
+    const tabs = [
+      { id: "topology", label: t("tab_topology") },
+      { id: "traffic", label: t("tab_traffic") },
+      { id: "routing", label: t("tab_routing") },
+      { id: "networks", label: t("tab_networks") },
+    ];
+    if (!tabs.some((tab) => tab.id === this._activeTab)) {
+      this._activeTab = "topology";
+    }
+    const tabPanels = {
+      topology: `<div class="layout">
+        <section class="card graph-card">
+          <div class="section-head">
+            <div>
+              <h2>${escapeHtml(t("graph"))}</h2>
+              <div class="section-sub">${escapeHtml(t("subtitle"))}</div>
+            </div>
+            <div class="legend">
+              <span><i class="legend-swatch direct"></i>${escapeHtml(t("legend_direct"))}</span>
+              <span><i class="legend-swatch relayed"></i>${escapeHtml(t("legend_relayed"))}</span>
+              <span><i class="legend-swatch connector"></i>${escapeHtml(t("legend_connector"))}</span>
+            </div>
+          </div>
+          <div class="graph-wrap">${buildGraph(entry, t, selection)}</div>
+        </section>
+        <aside class="card details-card">
+          <div class="section-head"><h2>${escapeHtml(t("details"))}</h2></div>
+          ${renderDetails(entry, selection, t, language)}
+        </aside>
+      </div>`,
+      traffic: renderTraffic(entry, t),
+      routing: renderRoutingTab(entry, t),
+      networks: renderNetworksTab(entry, t),
+    };
+    const tabBar = `<div class="tab-bar" role="tablist">
+      ${tabs
+        .map(
+          (tab) =>
+            `<button type="button" role="tab" class="tab-button${tab.id === this._activeTab ? " active" : ""}" data-tab="${tab.id}" aria-selected="${tab.id === this._activeTab ? "true" : "false"}">${escapeHtml(tab.label)}</button>`,
+        )
+        .join("")}
+    </div>`;
+
     const content = !entry.node
       ? `<div class="card empty-card">${escapeHtml(t("stale"))}</div>`
       : `<div class="summary-grid">${summary}</div>
-        <div class="layout">
-          <section class="card graph-card">
-            <div class="section-head">
-              <div>
-                <h2>${escapeHtml(t("graph"))}</h2>
-                <div class="section-sub">${escapeHtml(t("subtitle"))}</div>
-              </div>
-              <div class="legend">
-                <span><i class="legend-swatch direct"></i>${escapeHtml(t("legend_direct"))}</span>
-                <span><i class="legend-swatch relayed"></i>${escapeHtml(t("legend_relayed"))}</span>
-                <span><i class="legend-swatch connector"></i>${escapeHtml(t("legend_connector"))}</span>
-              </div>
-            </div>
-            <div class="graph-wrap">${buildGraph(entry, t, selection)}</div>
-          </section>
-          <aside class="card details-card">
-            <div class="section-head"><h2>${escapeHtml(t("details"))}</h2></div>
-            ${renderDetails(entry, selection, t, language)}
-          </aside>
-        </div>
-        ${renderTraffic(entry, t)}
-        <div class="tables-stack">
-          <section class="card table-card">
-            <div class="section-head"><h2>${escapeHtml(t("route_table"))}</h2></div>
-            ${renderRouteTable(entry, t)}
-          </section>
-          <section class="card table-card connector-card">
-            <div class="section-head"><h2>${escapeHtml(t("connector_list"))}</h2></div>
-            ${renderConnectorTable(entry, t)}
-          </section>
-        </div>
-        ${renderServices(entry, t)}`;
+        ${tabBar}
+        <div class="tab-panel" role="tabpanel">${tabPanels[this._activeTab]}</div>`;
 
     this._root.innerHTML = `<div class="page">
       ${this._header(t, entries, entry)}
@@ -2289,18 +2335,49 @@ button:disabled { opacity: .65; cursor: wait; }
   color: var(--secondary-text-color, #4b5563);
 }
 .disclosure[open] summary { margin-bottom: 10px; }
-.services-grid {
+.tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 4px;
+  border: 1px solid var(--divider-color, rgba(127, 127, 127, .18));
+  border-radius: 12px;
+  background: var(--card-background-color, #fff);
+}
+.tab-button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--secondary-text-color, #6b7280);
+  border-radius: 9px;
+  padding: 8px 14px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tab-button:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, transparent);
+}
+.tab-button.active {
+  background: var(--primary-color, #03a9f4);
+  color: var(--text-primary-color, #fff);
+}
+.tab-panel { margin-top: 16px; }
+.tab-stack {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.tab-panel .traffic-card { margin-top: 0; }
+.services-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
-  margin-top: 16px;
-  align-items: start;
-}
-.service-column {
-  display: grid;
-  gap: 16px;
-  align-content: start;
-  min-width: 0;
+  align-items: stretch;
 }
 .service-card { min-width: 0; }
 .service-card .table-wrap td .mono { white-space: nowrap; }
@@ -2336,11 +2413,6 @@ button:disabled { opacity: .65; cursor: wait; }
   gap: 16px;
   align-items: stretch;
 }
-.tables-stack {
-  display: grid;
-  gap: 16px;
-  margin-top: 16px;
-}
 .connector-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -2359,9 +2431,8 @@ button:disabled { opacity: .65; cursor: wait; }
 }
 .connector-item-copy { min-width: 0; }
 @media (max-width: 980px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout, .services-row { grid-template-columns: 1fr; }
   .page { padding: 14px; }
-  .services-grid { grid-template-columns: 1fr; }
 }
 .section-head {
   display: flex;

@@ -20,12 +20,11 @@
   - 收发流量 / 包数、连接方式（直连 / 中继）、隧道类型、连接数
   - 虚拟 IPv4、版本、NAT 类型、节点 ID
 - **拓扑面板**（侧边栏 **EasyTier 拓扑**，可在集成条目的配置里开关）
-  - 节点图：本机节点、peer（直连 / 中继）、connector
+  - 4 个标签页：**拓扑**、**流量**、**路由与转发**、**网络与 ACL**
+  - 拓扑：节点图（本机节点、peer 直连 / 中继、connector）和 Details（选中节点 / peer / connector 的详细信息，含 STUN、公网 IPv4 / IPv6、鉴权与连接明细）
   - 流量：节点总收发 / 自身 / 转发 / 控制面流量与包数、各 peer 与各实例流量、刷新间速率，可展开全部统计指标
-  - Details：选中节点 / peer / connector 的详细信息（含 STUN、公网 IPv4 / IPv6、鉴权与连接明细）
-  - Routes 路由表、Connectors 表
-  - 网络服务：公网 IPv6 前缀 / 租约、外部网络、VPN 门户、映射监听、端口转发、TCP 代理
-  - ACL：规则计数、连接跟踪、全局计数、白名单端口
+  - 路由与转发：Routes 路由表、Connectors、映射监听、端口转发、TCP 代理
+  - 网络与 ACL：公网 IPv6 前缀 / 租约、外部网络、VPN 门户、ACL 规则计数、连接跟踪、全局计数、白名单端口
   - 每 30 秒自动刷新；节点离线时保留上次数据并提示
   - 多个配置条目可切换，支持 `?config_entry=<entry_id>`
 - **只读**：不写 EasyTier 配置；不暴露 `NodeInfo.config`、`network_secret`、VPN `client_config`、连接 noise 公钥、`network_secret_digest` 或受信任凭据公钥；诊断信息已脱敏

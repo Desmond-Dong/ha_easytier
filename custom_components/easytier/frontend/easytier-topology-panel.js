@@ -1215,26 +1215,19 @@ function renderConnectorTable(entry, t) {
   if (!connectors.length) {
     return `<div class="empty-inline">${escapeHtml(t("no_connectors"))}</div>`;
   }
-  const rows = connectors
+  const cards = connectors
     .map((connector) => {
       const statusKey = connectorStatusKey(connector);
-      return `<tr>
-        <td><span class="table-title">${escapeHtml(shortConnectorUrl(connector.url))}</span><span class="table-sub">${escapeHtml(connector.url || "")}</span></td>
-        <td><span class="pill status-${escapeHtml(statusKey)}">${escapeHtml(connectorStatus(connector, t))}</span></td>
-      </tr>`;
+      return `<div class="connector-item">
+        <div class="connector-item-copy">
+          <span class="table-title">${escapeHtml(shortConnectorUrl(connector.url))}</span>
+          <span class="table-sub">${escapeHtml(connector.url || "")}</span>
+        </div>
+        <span class="pill status-${escapeHtml(statusKey)}">${escapeHtml(connectorStatus(connector, t))}</span>
+      </div>`;
     })
     .join("");
-  return `<div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>${escapeHtml(t("url"))}</th>
-          <th>${escapeHtml(t("status"))}</th>
-        </tr>
-      </thead>
-      <tbody>${rows}</tbody>
-    </table>
-  </div>`;
+  return `<div class="connector-grid">${cards}</div>`;
 }
 
 function renderTraffic(entry, t) {
@@ -1642,10 +1635,10 @@ function renderAcl(entry, t) {
   if (whitelist) {
     const tcp = asArray(whitelist.tcp_ports);
     const udp = asArray(whitelist.udp_ports);
-    whitelistHtml = `<dl class="details-list compact">
-      ${kv(t("tcp_ports"), escapeHtml(tcp.length ? tcp.join(", ") : "—"))}
-      ${kv(t("udp_ports"), escapeHtml(udp.length ? udp.join(", ") : "—"))}
-    </dl>`;
+    whitelistHtml = `<div class="chip-list">
+      <span class="chip"><strong>${escapeHtml(t("tcp_ports"))}</strong>: ${escapeHtml(tcp.length ? tcp.join(", ") : "—")}</span>
+      <span class="chip"><strong>${escapeHtml(t("udp_ports"))}</strong>: ${escapeHtml(udp.length ? udp.join(", ") : "—")}</span>
+    </div>`;
   } else {
     whitelistHtml = `<div class="empty-inline">${escapeHtml(t("no_acl_whitelist"))}</div>`;
   }
@@ -1750,9 +1743,9 @@ function renderAcl(entry, t) {
     statsHtml = `<h4 class="subhead">${escapeHtml(t("acl_global"))}</h4>
       ${globalHtml}
       <h4 class="subhead">${escapeHtml(t("acl_rules"))} <span class="count-badge">${rules.length}</span></h4>
-      ${rulesHtml}
+      <div class="acl-rules">${rulesHtml}</div>
       <h4 class="subhead">${escapeHtml(t("acl_conn_track"))} <span class="count-badge">${connTrack.length}</span></h4>
-      ${connHtml}`;
+      <div class="acl-conn-track">${connHtml}</div>`;
   }
 
   return `<h4 class="subhead">${escapeHtml(t("acl_whitelist"))}</h4>
@@ -1762,35 +1755,39 @@ function renderAcl(entry, t) {
 
 function renderServices(entry, t) {
   return `<div class="services-grid">
-    <section class="card service-card">
-      <div class="section-head">
-        <div>
-          <h2>${escapeHtml(t("public_ipv6"))}</h2>
-          <div class="section-sub">${escapeHtml(t("public_ipv6_subtitle"))}</div>
+    <div class="service-column">
+      <section class="card service-card">
+        <div class="section-head"><h2>${escapeHtml(t("foreign_networks"))}</h2></div>
+        ${renderForeignNetworks(entry, t)}
+      </section>
+      <section class="card service-card">
+        <div class="section-head"><h2>${escapeHtml(t("vpn_portal"))}</h2></div>
+        ${renderVpnPortal(entry, t)}
+      </section>
+    </div>
+    <div class="service-column">
+      <section class="card service-card">
+        <div class="section-head">
+          <div>
+            <h2>${escapeHtml(t("public_ipv6"))}</h2>
+            <div class="section-sub">${escapeHtml(t("public_ipv6_subtitle"))}</div>
+          </div>
         </div>
-      </div>
-      ${renderPublicIpv6(entry, t)}
-    </section>
-    <section class="card service-card">
-      <div class="section-head"><h2>${escapeHtml(t("foreign_networks"))}</h2></div>
-      ${renderForeignNetworks(entry, t)}
-    </section>
-    <section class="card service-card">
-      <div class="section-head"><h2>${escapeHtml(t("vpn_portal"))}</h2></div>
-      ${renderVpnPortal(entry, t)}
-    </section>
-    <section class="card service-card">
-      <div class="section-head"><h2>${escapeHtml(t("mapped_listeners"))}</h2></div>
-      ${renderChips(asArray(entry.mapped_listeners), t("no_mapped_listeners"), t)}
-    </section>
-    <section class="card service-card">
-      <div class="section-head"><h2>${escapeHtml(t("port_forwards"))}</h2></div>
-      ${renderPortForwards(entry, t)}
-    </section>
-    <section class="card service-card">
-      <div class="section-head"><h2>${escapeHtml(t("tcp_proxy"))}</h2></div>
-      ${renderTcpProxy(entry, t)}
-    </section>
+        ${renderPublicIpv6(entry, t)}
+      </section>
+      <section class="card service-card">
+        <div class="section-head"><h2>${escapeHtml(t("mapped_listeners"))}</h2></div>
+        ${renderChips(asArray(entry.mapped_listeners), t("no_mapped_listeners"), t)}
+      </section>
+      <section class="card service-card">
+        <div class="section-head"><h2>${escapeHtml(t("port_forwards"))}</h2></div>
+        ${renderPortForwards(entry, t)}
+      </section>
+      <section class="card service-card">
+        <div class="section-head"><h2>${escapeHtml(t("tcp_proxy"))}</h2></div>
+        ${renderTcpProxy(entry, t)}
+      </section>
+    </div>
     <section class="card service-card acl-card">
       <div class="section-head"><h2>${escapeHtml(t("acl"))}</h2></div>
       ${renderAcl(entry, t)}
@@ -2084,12 +2081,12 @@ class EasyTierTopologyPanel extends HTMLElement {
           </aside>
         </div>
         ${renderTraffic(entry, t)}
-        <div class="tables-grid">
+        <div class="tables-stack">
           <section class="card table-card">
             <div class="section-head"><h2>${escapeHtml(t("route_table"))}</h2></div>
             ${renderRouteTable(entry, t)}
           </section>
-          <section class="card table-card">
+          <section class="card table-card connector-card">
             <div class="section-head"><h2>${escapeHtml(t("connector_list"))}</h2></div>
             ${renderConnectorTable(entry, t)}
           </section>
@@ -2294,14 +2291,40 @@ button:disabled { opacity: .65; cursor: wait; }
 .disclosure[open] summary { margin-bottom: 10px; }
 .services-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
   margin-top: 16px;
   align-items: start;
 }
+.service-column {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
 .service-card { min-width: 0; }
 .service-card .table-wrap td .mono { white-space: nowrap; }
 .acl-card { grid-column: 1 / -1; }
+.acl-card td { overflow-wrap: anywhere; }
+.acl-card .table-wrap td .mono { white-space: normal; }
+.acl-rules table { table-layout: fixed; }
+.acl-rules th:nth-child(1) { width: 26%; }
+.acl-rules th:nth-child(2) { width: 7%; }
+.acl-rules th:nth-child(3) { width: 8%; }
+.acl-rules th:nth-child(4) { width: 11%; }
+.acl-rules th:nth-child(5) { width: 13%; }
+.acl-rules th:nth-child(6) { width: 13%; }
+.acl-rules th:nth-child(7) { width: 10%; }
+.acl-rules th:nth-child(8) { width: 12%; }
+.acl-conn-track table { table-layout: fixed; }
+.acl-conn-track th:nth-child(1) { width: 15%; }
+.acl-conn-track th:nth-child(2) { width: 15%; }
+.acl-conn-track th:nth-child(3) { width: 8%; }
+.acl-conn-track th:nth-child(4) { width: 10%; }
+.acl-conn-track th:nth-child(5) { width: 8%; }
+.acl-conn-track th:nth-child(6) { width: 9%; }
+.acl-conn-track th:nth-child(7) { width: 17%; }
+.acl-conn-track th:nth-child(8) { width: 18%; }
 .foreign-item { margin-bottom: 10px; }
 .foreign-network-row { padding: 6px 0; border-bottom: 1px dashed var(--divider-color, rgba(127, 127, 127, .14)); }
 .foreign-network-row:last-child { border-bottom: none; }
@@ -2311,17 +2334,32 @@ button:disabled { opacity: .65; cursor: wait; }
   display: grid;
   grid-template-columns: minmax(0, 2.15fr) minmax(290px, 1fr);
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
-.tables-grid {
+.tables-stack {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
   gap: 16px;
   margin-top: 16px;
-  align-items: start;
 }
+.connector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 10px;
+}
+.connector-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--divider-color, rgba(127, 127, 127, .18));
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--primary-color, #03a9f4) 3%, var(--card-background-color, #fff));
+  min-width: 0;
+}
+.connector-item-copy { min-width: 0; }
 @media (max-width: 980px) {
-  .layout, .tables-grid { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr; }
   .page { padding: 14px; }
   .services-grid { grid-template-columns: 1fr; }
 }
@@ -2334,9 +2372,12 @@ button:disabled { opacity: .65; cursor: wait; }
   margin-bottom: 12px;
 }
 .section-sub { margin-top: 3px; }
-.graph-card { padding-bottom: 12px; }
+.graph-card { padding-bottom: 12px; display: flex; flex-direction: column; }
 .graph-wrap {
   width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
   overflow-x: auto;
   border-radius: 10px;
   background: color-mix(in srgb, var(--primary-color, #03a9f4) 3%, var(--card-background-color, #fff));
@@ -2431,7 +2472,7 @@ button:disabled { opacity: .65; cursor: wait; }
 }
 .kv:last-child { border-bottom: none; }
 .kv dt { color: var(--secondary-text-color, #6b7280); }
-.kv dd { margin: 0; overflow-wrap: anywhere; }
+.kv dd { margin: 0; overflow-wrap: break-word; }
 .count-badge {
   display: inline-flex;
   align-items: center;
